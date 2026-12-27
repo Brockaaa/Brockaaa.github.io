@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Darts 501</title>
+<meta name="claude:search" content="A darts scorer for 501 where you say your three darts out loud and the app scores them. Shows each player's remaining score, three-dart average and a checkout suggestion on a dark dartboard-coloured scoreboard. Works in German and English, with a tap keypad as a fallback. Also known as a darts counter or dart calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101311;--panel:#1a1f1c;--line:#2b332e;--ink:#f3ecd9;--mute:#a9b0a6;--cream:#efe3c2;--red:#df2f38;--green:#17945a;--gold:#e9b949}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.num{font-family:"Barlow Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#app{min-height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:6px;height:48px}
+header h1{font:700 22px/1 "Barlow Condensed",sans-serif;margin:0;flex:1;letter-spacing:.01em}
+header h1 b{color:var(--red)}
+.hb{height:36px;padding:0 12px;border-radius:18px;background:var(--panel);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.hb svg{width:18px;height:18px}
+#board{display:flex;flex-direction:column;gap:8px}
+.pl{position:relative;overflow:hidden}
+.pl .rem{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legs{display:inline-flex;gap:3px;vertical-align:middle}
+.legs span{width:9px;height:9px;border-radius:50%;background:var(--green)}
+.hero{background:var(--cream);color:#16130c;border-radius:18px;padding:12px 16px 10px}
+.hero.swap{animation:swap .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes swap{from{opacity:.2;transform:translateX(28px)}}
+.hero .top{display:flex;align-items:center;gap:8px;min-height:28px}
+.hero .nm{font-weight:700;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .top i{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none}
+.hero .bigrow{display:flex;align-items:flex-end;gap:14px}
+.hero .rem{font-size:clamp(96px,31vw,176px);line-height:.86;min-width:3ch;letter-spacing:-.01em}
+.hero .side{flex:1;display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding-bottom:12px;min-width:0}
+.hero .st{display:grid;grid-template-columns:auto auto;gap:0 10px;font-size:14px;color:#5b5442}
+.hero .st b{color:#16130c;font-weight:600;font-variant-numeric:tabular-nums}
+.others{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.mini{background:var(--panel);border-radius:12px;padding:7px 12px 6px}
+.mini .nm{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .bot{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.mini .nx{font-size:11px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini.up{box-shadow:inset 0 0 0 2px var(--gold)}
+.mini.up .nm::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-left:6px;vertical-align:middle}
+.mini .rem{font-size:32px;line-height:1.05;min-width:3ch}
+.mini .legs span{width:7px;height:7px}
+.was{font-size:13px;line-height:1.2;padding:4px 9px;border-radius:8px;background:#0000002e;white-space:nowrap}
+.was b{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.was.bust{background:var(--red);color:#fff;font-weight:600}
+.rem.land{animation:land .35s}
+@keyframes land{40%{transform:translateY(3px)}}
+.delta{position:absolute;right:16px;top:44px;font:700 30px/1 "Barlow Condensed",sans-serif;pointer-events:none;animation:fly 1.2s ease-out forwards}
+.mini .delta{top:4px;right:10px;font-size:18px}
+.delta.down{color:var(--red)}.delta.up{color:var(--green)}
+@keyframes fly{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+#visit{margin-top:10px;background:var(--panel);border-radius:14px;padding:12px}
+.vh{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--mute)}
+.vh b{color:var(--ink);font-weight:600}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.slot{height:64px;border-radius:10px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font:700 34px/1 "Barlow Condensed",sans-serif;color:var(--mute)}
+.slot.f{border:2px solid transparent;background:#262d29;color:var(--ink);animation:pop .25s}
+.slot.t{color:var(--red)}.slot.d{color:#3fd08a}
+.slot.x{opacity:.35;text-decoration:line-through}
+.slot.total{grid-column:1/-1}
+button.slot{width:100%;cursor:pointer}
+.slot.gap{border-color:var(--gold)}
+.slot.ed{animation:edf .6s}
+@keyframes edf{0%{background:var(--gold);color:#16130c}}
+.vh .tip{font-size:12px}
+@keyframes pop{from{transform:scale(.8);opacity:.3}}
+.vs{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.vs .sum{font:600 22px/1 "Barlow Condensed",sans-serif}
+.co{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--mute)}
+.co span{background:#0c0f0d;border-radius:6px;padding:2px 7px;font:600 16px/1.3 "Barlow Condensed",sans-serif;color:var(--gold)}
+.flag{font:700 20px/1 "Barlow Condensed",sans-serif;padding:4px 10px;border-radius:8px}
+.flag.bust{background:var(--red);color:#fff}
+.flag.out{background:var(--green);color:#fff}
+#heard{margin:10px 2px 0;min-height:44px;font-size:15px;color:var(--mute)}
+#heard q{color:var(--ink);font-style:italic}
+#heard .err{color:#ff8a8f}
+#ctl{margin-top:auto;padding-top:10px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.cb{height:56px;border-radius:28px;background:var(--panel);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}
+.cb svg{width:22px;height:22px}
+.cb.ok{background:var(--green);color:#fff}
+.cb:disabled{opacity:.4}
+#mic{width:96px;height:96px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 6px 24px #df2f3855}
+#mic svg{width:40px;height:40px}
+#mic.on::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--red);animation:ring 1.4s infinite}
+#mic.off{background:#3a403c;box-shadow:none}
+@keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.25);opacity:0}}
+#miclbl{text-align:center;font-size:13px;color:var(--mute);margin-top:6px;min-height:19px}
+.row2{display:flex;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.lnk{height:44px;padding:0 14px;border-radius:22px;font-size:14px;font-weight:600;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.lnk svg{width:18px;height:18px}
+#kp{display:none;margin-top:8px;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#kp.open{display:grid}
+#app.kpo #mic{width:76px;height:76px}#app.kpo #miclbl{display:none}#app.kpo .slot{height:52px}
+#kp button{height:48px;border-radius:10px;background:var(--panel);font:600 22px/1 "Barlow Condensed",sans-serif}
+#kp button.m{font-size:16px;font-family:Barlow,sans-serif}
+#kp button.sel{background:var(--cream);color:#16130c}
+#kp button.w2{grid-column:span 2}
+.sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.open{display:flex}
+.sheet>div{background:#171b18;width:100%;max-width:720px;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom))}
+.sheet h2{font:700 28px/1.05 "Barlow Condensed",sans-serif;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+.sheet h3{font-size:15px;margin:18px 0 6px;color:var(--gold)}
+.fl{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
+.fl label{flex:1}
+select,input[type=text]{font:16px Barlow,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;height:42px;padding:0 10px}
+input[type=text]{width:100%}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--green)}
+.seg{display:inline-flex;background:var(--panel);border-radius:10px;padding:3px}
+.seg button{height:36px;padding:0 12px;border-radius:8px;font-size:15px;font-weight:600;color:var(--mute)}
+.seg button.sel{background:var(--cream);color:#16130c}
+#names{display:grid;gap:6px;margin-top:8px}
+.big{width:100%;height:52px;border-radius:26px;background:var(--red);color:#fff;font-weight:600;font-size:17px;margin-top:16px}
+.big.alt{background:var(--panel);color:var(--ink)}
+.ex{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.ex q{font-style:normal;color:var(--cream);font-weight:600}
+.ex q::before,.ex q::after{content:"„"}
+.ex q::after{content:"“"}
+.note{font-size:14px;color:var(--mute)}
+#win{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000c;z-index:4;padding:20px}
+#win.open{display:flex}
+#win>div{background:var(--cream);color:#16130c;border-radius:20px;padding:24px;max-width:420px;width:100%;text-align:center}
+#win h2{font:700 40px/1 "Barlow Condensed",sans-serif;margin:0 0 6px}
+#win .co2{font:700 64px/1 "Barlow Condensed",sans-serif;color:var(--red)}
+#win .wst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+#win .wst div{background:#e2d3ab;border-radius:10px;padding:8px 4px;font-size:13px}
+#win .wst b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif}
+.x{width:40px;height:40px;border-radius:20px;background:var(--panel);display:inline-flex;align-items:center;justify-content:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Darts <b>501</b></h1>
+    <button class="hb" id="bHelp" aria-label="Hilfe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg><span id="tHelp">Befehle</span></button>
+    <button class="hb" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="tSet">Spiel</span></button>
+    <claude-share></claude-share>
+  </header>
+  <div id="board"></div>
+  <section id="visit"></section>
+  <div id="heard" aria-live="polite"></div>
+  <div id="ctl">
+    <button class="cb" id="bUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="tUndo">Zurück</span></button>
+    <button id="mic" aria-label="Mikrofon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg></button>
+    <button class="cb ok" id="bOk"><span id="tOk">Weiter</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>
+  </div>
+  <div id="miclbl"></div>
+  <div class="row2">
+    <button class="lnk" id="bKp"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg><span id="tKp">Tastatur</span></button>
+    <button class="lnk" id="bClr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg><span id="tClr">Aufnahme löschen</span></button>
+  </div>
+  <div id="kp"></div>
+</div>
+
+<div class="sheet" id="setSheet"><div>
+  <h2><span id="tSetH">Spiel &amp; Einstellungen</span><button class="x" data-close aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div class="fl"><label id="lLang">Sprache</label><div class="seg" id="sLang"><button data-v="de">Deutsch</button><button data-v="en">English</button></div></div>
+  <div class="fl"><label id="lN">Spieler</label><div class="seg" id="sN"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+  <div id="names"></div>
+  <div class="fl"><label id="lStart">Startpunkte</label><div class="seg" id="sStart"><button data-v="301">301</button><button data-v="501">501</button><button data-v="701">701</button></div></div>
+  <div class="fl"><label for="cDO" id="lDO">Double Out</label><input type="checkbox" id="cDO"></div>
+  <div class="fl"><label id="lMode">Eingabe</label><div class="seg" id="sMode"><button data-v="dart" id="tModeD">Pro Dart</button><button data-v="total" id="tModeT">Gesamt</button></div></div>
+  <div class="fl"><label for="cHF" id="lHF">Mikro offen lassen</label><input type="checkbox" id="cHF"></div>
+  <div class="fl"><label for="cAC" id="lAC">Automatisch weiter nach 3 s</label><input type="checkbox" id="cAC"></div>
+  <div class="fl"><label for="cCall" id="lCall">Ansage: Punkte vorlesen</label><input type="checkbox" id="cCall"></div>
+  <p class="note" id="tSetNote"></p>
+  <button class="big" id="bNew">Neues Spiel starten</button>
+  <button class="big alt" data-close id="bBack">Zurück zum Spiel</button>
+</div></div>
+
+<div class="sheet" id="helpSheet"><div>
+  <h2><span id="tHelpH">Sprachbefehle</span><button class="x" data-close aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div id="helpBody"></div>
+  <button class="big" data-close id="bGot">Los geht's</button>
+</div></div>
+
+<div id="win"><div id="winBody"></div></div>
+
+<script id="core">
+/* ================= CORE: parsing + scoring (no DOM) ================= */
+var Core = (function () {
+  const VALID = new Set([25, 50]);
+  for (let n = 0; n <= 20; n++) { VALID.add(n); VALID.add(2 * n); VALID.add(3 * n); }
+
+  // --- number words (German + English), umlauts normalised to ae/oe/ue, ß to ss ---
+  const W = {};
+  const deU = { eins: 1, zwei: 2, zwo: 2, drei: 3, vier: 4, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9 };
+  const deCU = { ein: 1, zwei: 2, drei: 3, vier: 4, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9 };
+  const deT = { zwanzig: 20, dreissig: 30, vierzig: 40, fuenfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90 };
+  Object.assign(W, deU, deT, { null: 0, zehn: 10, elf: 11, zwoelf: 12, dreizehn: 13, vierzehn: 14, fuenfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19 });
+  for (const [t, tv] of Object.entries(deT)) for (const [u, uv] of Object.entries(deCU)) W[u + 'und' + t] = tv + uv;
+  const below100 = Object.entries(W).filter(([, v]) => v < 100);
+  for (const pre of ['hundert', 'einhundert']) {
+    W[pre] = 100;
+    for (const [k, v] of below100) { if (v > 0) { W[pre + k] = 100 + v; W[pre + 'und' + k] = 100 + v; } }
+  }
+  const enU = { zero: 0, nil: 0, nought: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  Object.assign(W, enU);
+  const WKEYS = Object.keys(W).sort((a, b) => b.length - a.length);
+
+  const set = s => new Set(s.split(' '));
+  const K = {
+    triple: set('triple tripple tripel trippel treble trebel trible dreifach dreifache dreifachen dreifacher dreimal t tr trip'),
+    double: set('double dubble doppel doppelte doppelten doppelter doppelt doppelfeld zweifach zweimal d dop'),
+    single: set('single singel einfach einfache einfacher einzel einzeln s'),
+    bull: set('bull bullseye bulls bullauge bulleye bullet auge mitte'),
+    outer: set('outer outerbull halb halbes halber halbe'),
+    miss: set('daneben miss missed vorbei nichts nix fehlwurf kein keiner keine nothing none'),
+    tops: set('top tops'),
+    total: set('insgesamt gesamt total summe zusammen'),
+    confirm: set('weiter weita weiterr okay ok oke okey okee passt ja jawohl richtig korrekt stimmt bestaetigen bestaetigt fertig naechster naechste next continue confirm yes yeah yep correct done enter'),
+    clear: set('nochmal nein falsch again no wrong clear reset cancel abbrechen'),
+    undo: set('zurueck rueckgaengig undo back'),
+    del: set('loeschen loesche loesch streich streiche streichen weg entfernen entferne delete remove erase scratch'),
+    conn: set('ist war sondern durch is was should'),
+    weak: set('zu mit auf in to with into'),
+    statt: set('statt anstatt instead'),
+    korr: set('korrektur korrigiere korrigieren correction'),
+    all: set('alles alle all aufnahme'),
+    verb: set('aendere aendern ersetze ersetzen change replace make mach mache')
+  };
+  const POS = { erste: 0, erster: 0, ersten: 0, erstes: 0, first: 0, zweite: 1, zweiter: 1, zweiten: 1, zweites: 1, second: 1, dritte: 2, dritter: 2, dritten: 2, drittes: 2, third: 2, letzte: -1, letzter: -1, letzten: -1, letztes: -1, last: -1 };
+
+  function norm(t) {
+    t = String(t).toLowerCase()
+      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/bull'?s[\s-]*eye/g, 'bullseye').replace(/okay/g, ' okay ')
+      .replace(/(\d)\s*[x×*]\s*(?=\d)/g, '$1x ')
+      .replace(/(\d)[,.:;\/\-–](?=\d)/g, '$1 ')
+      .replace(/[^a-z0-9\s]/g, ' ');
+    return t.split(/\s+/).filter(Boolean);
+  }
+  // split a glued word like "zwanzigzwanzignull" into numbers
+  function words(tok) {
+    if (tok in W) return [W[tok]];
+    const out = []; let i = 0;
+    outer: while (i < tok.length) {
+      for (const k of WKEYS) if (tok.startsWith(k, i)) { out.push(W[k]); i += k.length; continue outer; }
+      return null;
+    }
+    return out.length ? out : null;
+  }
+
+  // tokens -> raw items
+  function lex(text) {
+    const toks = norm(text), items = [];
+    let mod = null, absorbHundred = false;
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i], nx = toks[i + 1];
+      if (t === 'noch' && nx === 'mal') { items.push({ k: 'clear' }); i++; continue; }
+      if (t === 'single' && nx === 'bull' || (K.outer.has(t) && (nx === 'bull' || nx === 'bullseye'))) { items.push({ k: 'num', n: 25, mod: 1 }); i++; mod = null; continue; }
+      if (t === 'double' && (nx === 'top' || nx === 'tops') || t === 'doppel' && nx === 'top') { items.push({ k: 'num', n: 20, mod: 2 }); i++; mod = null; continue; }
+      if (K.confirm.has(t)) { items.push({ k: 'confirm' }); mod = null; continue; }
+      if (K.clear.has(t)) { items.push({ k: 'clear' }); mod = null; continue; }
+      if (K.undo.has(t)) { items.push({ k: 'undo' }); mod = null; continue; }
+      if (K.total.has(t)) { items.push({ k: 'totalFlag' }); continue; }
+      if (K.del.has(t)) { items.push({ k: 'del' }); mod = null; continue; }
+      if (t in POS) { items.push({ k: 'pos', i: POS[t] }); mod = null; continue; }
+      if (K.conn.has(t)) { items.push({ k: 'conn' }); mod = null; continue; }
+      if (K.weak.has(t)) { items.push({ k: 'conn', weak: true }); mod = null; continue; }
+      if (K.statt.has(t)) { items.push({ k: 'statt' }); mod = null; continue; }
+      if (K.korr.has(t)) { items.push({ k: 'korr' }); mod = null; continue; }
+      if (K.all.has(t)) { items.push({ k: 'all' }); continue; }
+      if (K.verb.has(t)) { items.push({ k: 'verb' }); continue; }
+      if (K.triple.has(t)) { mod = 3; continue; }
+      if (K.double.has(t)) { mod = 2; continue; }
+      if (K.single.has(t)) { mod = 1; continue; }
+      if (K.bull.has(t)) { items.push({ k: 'num', n: 50, bull: true, mod }); mod = null; continue; }
+      if (K.tops.has(t)) { items.push({ k: 'num', n: 20, mod: 2 }); mod = null; continue; }
+      if (K.miss.has(t)) { items.push({ k: 'num', n: 0, mod: null }); mod = null; continue; }
+      if (t === 'hundred') {
+        const last = items[items.length - 1];
+        let base = 100;
+        if (last && last.k === 'num' && last.justPrev && last.n >= 1 && last.n <= 9 && !last.mod) { base = last.n * 100; items.pop(); }
+        items.push({ k: 'num', n: base, mod: null, big: true, justPrev: true }); absorbHundred = true; continue;
+      }
+      if (t === 'and' || t === 'und') continue;
+      let m;
+      if ((m = t.match(/^([tds])(\d{1,2})$/))) { const md = { t: 3, d: 2, s: 1 }[m[1]]; items.push({ k: 'num', n: +m[2], mod: md }); mod = null; continue; }
+      if ((m = t.match(/^([23])x$/))) { mod = +m[1]; continue; }
+      let nums = null, digits = null;
+      if (/^\d+$/.test(t)) { nums = [parseInt(t, 10)]; digits = t; }
+      else nums = words(t);
+      if (!nums) { // unknown word: drop pending modifier only if it clearly is not followed by a number
+        items.forEach(x => x.justPrev = false); continue;
+      }
+      // "3 mal 20" / "drei mal zwanzig" / "3 times 20"
+      if (nums.length === 1 && (nx === 'mal' || nx === 'times' || nx === 'x') && (nums[0] === 2 || nums[0] === 3)) { mod = nums[0]; i++; continue; }
+      items.forEach(x => x.justPrev = false);
+      if (absorbHundred && nums.length === 1 && nums[0] < 100) {
+        const last = items[items.length - 1];
+        if (last && last.big) { last.n += nums[0]; absorbHundred = false; last.justPrev = true; continue; }
+      }
+      absorbHundred = false;
+      nums.forEach((n, j) => items.push({ k: 'num', n, mod: j === 0 ? mod : null, digits: nums.length === 1 ? digits : null, justPrev: true }));
+      mod = null;
+    }
+    return items;
+  }
+
+  function inferM(v) {
+    if (v === 0) return 0;
+    if (v === 25) return 1;
+    if (v === 50) return 2;
+    if (v <= 20) return null;           // single (or a double/triple said as points)
+    if (v > 40) return 3;
+    if (v % 2 === 0 && v % 3 === 0) return null; // 24, 30, 36: double or triple
+    return v % 2 === 0 ? 2 : 3;
+  }
+  function dart(v, m) { return { v, m: m === undefined ? inferM(v) : m }; }
+  function label(d) {
+    if (d.v === 0) return '0';
+    if (d.v === 50 && d.m !== 3) return 'Bull';
+    if (d.m === 3) return 'T' + d.v / 3;
+    if (d.m === 2) return 'D' + d.v / 2;
+    return String(d.v);
+  }
+  // split "2020" -> [20,20], "555" -> [5,5,5]
+  function splitDigits(s, max) {
+    let best = null;
+    (function go(i, acc) {
+      if (acc.length > max) return;
+      if (i === s.length) {
+        const pen = acc.length * 10 + acc.filter(v => v > 20 && v !== 25 && v !== 50).length;
+        if (!best || pen < best.pen) best = { pen, acc: acc.slice() };
+        return;
+      }
+      for (let l = 1; l <= 2 && i + l <= s.length; l++) {
+        const p = s.slice(i, i + l);
+        if (p.length > 1 && p[0] === '0') continue;
+        const v = +p; if (!VALID.has(v)) continue;
+        acc.push(v); go(i + l, acc); acc.pop();
+      }
+    })(0, []);
+    return best ? best.acc : null;
+  }
+
+  // items -> actions [{k:'darts', darts:[...]}, {k:'total', v}, {k:'confirm'|'clear'|'undo'}]
+  // one spoken number item -> darts (usually one; glued digits may give several)
+  function conv(x) {
+    const n = x.n;
+    if (x.bull) return [dart(x.mod === 1 ? 25 : 50, x.mod === 1 ? 1 : 2)];
+    if (x.mod === 3) {
+      if (n >= 1 && n <= 20) return [dart(3 * n, 3)];
+      if (n > 20 && n % 3 === 0 && n / 3 <= 20) return [dart(n, 3)];
+      return [];
+    }
+    if (x.mod === 2) {
+      if (n >= 1 && n <= 20) return [dart(2 * n, 2)];
+      if (n === 25 || n === 50) return [dart(50, 2)];
+      if (n > 20 && n % 2 === 0 && n <= 40) return [dart(n, 2)];
+      return [];
+    }
+    if (x.mod === 1) return (n <= 20 || n === 25) ? [dart(n, n === 0 ? 0 : 1)] : [];
+    if (VALID.has(n) && n <= 60) return [dart(n)];
+    if (x.digits) { const parts = splitDigits(x.digits, 3); if (parts) return parts.map(v => dart(v)); }
+    return [];
+  }
+  // target of an edit: which pending dart is meant ("19", "Triple 19")
+  const tgt = x => { const d = conv(x)[0]; return d ? { v: d.v, m: d.m, base: x.bull ? 50 : x.n, exact: !!(x.mod || x.bull) } : null; };
+  const one = x => conv(x)[0] || null;
+
+  // items -> actions: darts, total, confirm, clear, undo, edit {pos | target, repl}
+  function parse(text, mode) {
+    let items = lex(text);
+    const out = [];
+    // weak connectors ("zu", "to", "mit") only count after an edit verb, so "20 to 0" stays three darts
+    const hasVerb = items.some(x => x.k === 'verb');
+    items = items.filter(x => !(x.k === 'conn' && x.weak && !hasVerb));
+    const isNum = x => x && x.k === 'num';
+    const nums = items.filter(isNum);
+    const hasMods = nums.some(x => x.mod || x.bull);
+    const isEdit = items.some(x => ['del', 'pos', 'korr', 'statt', 'conn'].includes(x.k));
+    const totalFlag = items.some(x => x.k === 'totalFlag');
+    let wantTotal = !isEdit && ((mode === 'total' && !hasMods) || totalFlag);
+    if (!wantTotal && !isEdit && nums.length === 1 && !hasMods && nums[0].n > 60 && nums[0].n <= 180 && !(nums[0].digits && nums[0].digits.length >= 4)) wantTotal = true; // "hundert" alone = visit total
+    let batch = [], batchItems = 0;
+    const flush = () => { if (batch.length) out.push({ k: 'darts', darts: batch }); batch = []; batchItems = 0; };
+    let totalDone = false;
+    for (let i = 0; i < items.length; i++) {
+      const x = items[i], nx = items[i + 1], prev = items[i - 1];
+      if (x.k === 'confirm' || x.k === 'clear' || x.k === 'undo') { flush(); out.push({ k: x.k }); continue; }
+      if (x.k === 'del') {
+        if ((nx && nx.k === 'all') || (prev && prev.k === 'all')) { flush(); out.push({ k: 'clear' }); if (nx && nx.k === 'all') i++; continue; }
+        if (nx && nx.k === 'pos') { flush(); out.push({ k: 'edit', pos: nx.i }); i++; continue; }
+        if (isNum(nx)) { flush(); out.push({ k: 'edit', target: tgt(nx) }); i++; continue; }
+        if (batchItems === 1 && isNum(prev)) { const t = tgt(prev); batch = []; batchItems = 0; out.push({ k: 'edit', target: t }); continue; } // "19 löschen"
+        flush(); out.push({ k: 'edit', pos: -1 }); continue; // "löschen" = last dart
+      }
+      if (x.k === 'pos') {
+        flush();
+        let j = i + 1; if (items[j] && items[j].k === 'conn') j++;
+        if (items[j] && items[j].k === 'del') { out.push({ k: 'edit', pos: x.i }); i = j; continue; }
+        if (isNum(items[j]) && one(items[j])) { out.push({ k: 'edit', pos: x.i, repl: one(items[j]) }); i = j; continue; }
+        continue;
+      }
+      if (x.k === 'korr') {
+        flush();
+        if (isNum(nx) && one(nx)) { out.push({ k: 'edit', pos: -1, repl: one(nx) }); i++; } else out.push({ k: 'clear' });
+        continue;
+      }
+      if (x.k === 'statt') {
+        if (isNum(nx) && isNum(items[i + 2]) && !batch.length) { out.push({ k: 'edit', target: tgt(nx), repl: one(items[i + 2]) }); i += 2; continue; } // "statt 19 7"
+        if (isNum(nx) && batch.length) { const r = batch.pop(); flush(); out.push({ k: 'edit', target: tgt(nx), repl: r }); i++; continue; } // "7 statt 19"
+        continue;
+      }
+      if (isNum(x) && nx && nx.k === 'conn' && isNum(items[i + 2]) && one(items[i + 2])) { flush(); out.push({ k: 'edit', target: tgt(x), repl: one(items[i + 2]) }); i += 2; continue; } // "19 ist 7"
+      if (!isNum(x)) continue;
+      if (wantTotal) {
+        if (totalDone) continue;
+        let v = x.n;
+        if (v === 100 && isNum(nx) && nx.n < 100 && !nx.mod) { v += nx.n; i++; } // "hundert vierzig"
+        if (v >= 0 && v <= 180) { flush(); out.push({ k: 'total', v }); totalDone = true; }
+        continue;
+      }
+      const ds = conv(x);
+      if (ds.length) { batch.push(...ds); batchItems++; }
+    }
+    flush();
+    return out;
+  }
+
+  // ---- scoring ----
+  const canDouble = d => d.m === 2 || (d.m === null && d.v > 0 && d.v % 2 === 0 && d.v <= 40);
+  // evaluate a visit of darts from a start score
+  function evalDarts(start, darts, doubleOut) {
+    let r = start, pts = 0;
+    for (let i = 0; i < darts.length; i++) {
+      const d = darts[i], r2 = r - d.v;
+      if (r2 < 0 || (doubleOut && r2 === 1)) return { pts: 0, rest: start, bust: true, used: i + 1, upto: i };
+      if (r2 === 0) {
+        if (!doubleOut || canDouble(d)) return { pts: start, rest: 0, out: true, used: i + 1, upto: i, outDart: d };
+        return { pts: 0, rest: start, bust: true, used: i + 1, upto: i };
+      }
+      r = r2; pts += d.v;
+    }
+    return { pts, rest: r, used: 3, upto: darts.length - 1 };
+  }
+
+  // ---- checkout routes ----
+  const SEG = [];
+  for (let n = 20; n >= 1; n--) SEG.push({ v: 3 * n, l: 'T' + n, c: n === 20 ? 0 : n === 19 ? 1 : n === 18 ? 2 : n >= 15 ? 3 : 5 });
+  for (let n = 20; n >= 1; n--) SEG.push({ v: n, l: String(n), c: n >= 16 ? 2 : 3 });
+  SEG.push({ v: 25, l: '25', c: 3 });
+  const DBL = [];
+  const dPref = { 20: 0, 16: 0, 18: 1, 12: 1, 10: 1, 8: 1, 14: 2, 6: 2, 4: 2, 2: 3, 1: 4 };
+  for (let n = 20; n >= 1; n--) DBL.push({ v: 2 * n, l: 'D' + n, c: dPref[n] ?? 2 });
+  DBL.push({ v: 50, l: 'Bull', c: 3 });
+  const SETUP = SEG.concat(DBL.map(d => ({ ...d, c: d.c + 6 })));
+  const ROUTES = {}; // ROUTES[darts][score] = ['T20','T20','Bull']
+  for (const k of [1, 2, 3]) ROUTES[k] = {};
+  function consider(k, score, route, cost) {
+    const cur = ROUTES[k][score];
+    if (!cur || cost < cur.cost) ROUTES[k][score] = { route, cost };
+  }
+  for (const d of DBL) {
+    for (const k of [1, 2, 3]) consider(k, d.v, [d.l], d.c);
+    for (const a of SETUP) {
+      for (const k of [2, 3]) consider(k, a.v + d.v, [a.l, d.l], 10 + a.c + d.c);
+      for (const b of SETUP) consider(3, a.v + b.v + d.v, [a.l, b.l, d.l], 20 + a.c + b.c + d.c + (b.v > a.v ? 1 : 0));
+    }
+  }
+  function checkout(rest, dartsLeft, doubleOut) {
+    if (!doubleOut || rest < 2 || dartsLeft < 1) return null;
+    const r = ROUTES[Math.min(3, dartsLeft)][rest];
+    return r ? r.route : null;
+  }
+  function totalOk(start, v, doubleOut) {
+    const rest = start - v;
+    if (rest < 0 || (doubleOut && rest === 1)) return { pts: 0, rest: start, bust: true };
+    if (rest === 0) {
+      if (doubleOut && !ROUTES[3][v]) return { pts: 0, rest: start, bust: true };
+      return { pts: v, rest: 0, out: true };
+    }
+    return { pts: v, rest };
+  }
+  return { parse, lex, label, evalDarts, checkout, totalOk, splitDigits, norm, VALID };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+
+<script>
+{
+/* ================= APP ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const TXT = {
+  de: {
+    help: 'Befehle', set: 'Spiel', undo: 'Zurück', ok: 'Weiter', kp: 'Tastatur', kpHide: 'Tastatur aus', clr: 'Aufnahme löschen',
+    setH: 'Spiel & Einstellungen', lang: 'Sprache', players: 'Spieler', start: 'Startpunkte', dout: 'Double Out', mode: 'Eingabe', modeD: 'Pro Dart', modeT: 'Gesamt',
+    hf: 'Mikro offen lassen (freihändig)', ac: 'Automatisch weiter nach 3 Sekunden', call: 'Ansage: Punkte vorlesen', newG: 'Neues Spiel starten', back: 'Zurück zum Spiel',
+    setNote: 'Neue Spieler, Startpunkte oder Double Out gelten ab „Neues Spiel starten“.',
+    player: n => 'Spieler ' + n, visit: 'Aufnahme', rest: 'Rest', avg: 'Ø', darts: 'Darts', high: 'Max',
+    turn: n => n + ' ist dran', bust: 'Überworfen', out: 'Checkout!', co: 'Weg:',
+    micIdle: 'Tippen und Darts ansagen, z. B. „20, 20, Triple 19“', micOn: 'Ich höre zu …', micOnHF: 'Ich höre zu: Darts ansagen, dann „weiter“',
+    micNo: 'Spracheingabe gibt es hier nicht. Öffne den Link in Safari (nicht in der Claude-App) oder nutze die Tastatur.',
+    micDenied: 'Mikrofon/Spracherkennung nicht erlaubt. In der Claude-App geht das nicht: öffne den Link in Safari und erlaube das Mikrofon. Die Tastatur funktioniert immer.',
+    micAudio: 'Kein Mikrofon gefunden.', micNet: 'Spracherkennung braucht Internet. Bitte Verbindung prüfen.', micResume: 'Mikro pausiert: zum Weiterhören tippen',
+    heard: 'Gehört:', nothing: 'Nicht verstanden. Sag z. B. „20 20 0“ oder „Triple 20“.', needScore: 'Erst die Punkte ansagen, dann „weiter“.',
+    sayOk: 'Passt? Sag „weiter“ oder tippe ✓', legWon: n => n + ' gewinnt das Leg!', withD: d => 'Checkout mit ' + d, nextLeg: 'Nächstes Leg', sayNext: 'oder sag „weiter“',
+    stAvg: 'Durchschnitt', stDarts: 'Darts', stLegs: 'Legs', undone: 'Letzte Aufnahme wieder offen: korrigieren, dann „weiter“.',
+    before: 'vorher', nextUp: 'nächster', tapDel: 'Tippen = Dart löschen', slotDel: l => l + ' gelöscht. Sag den richtigen Dart.', editEmpty: 'Noch keine Darts zum Korrigieren.',
+    editNF: l => l + ' nicht gefunden.', editRepl: (a, b) => a + ' → ' + b + ' korrigiert.', editDel: l => l + ' gelöscht.',
+    posName: i => ['Erster Dart', 'Zweiter Dart', 'Dritter Dart'][i] || 'Letzter Dart', cleared: 'Aufnahme gelöscht.',
+    youReq: n => 'Du brauchst ' + n, noScore: 'Keine Punkte', bustSay: 'Überworfen', gameShot: 'Game shot!',
+    helpH: 'So funktioniert’s', got: 'Los geht’s', single: 'Einfach', dbl: 'Doppel', trp: 'Triple', miss: '0', totalPh: 'Punkte gesamt',
+    helpHTML: `
+<p class="note">Tippe auf das rote Mikro und sag die drei Darts deiner Aufnahme. Die App zeigt sie sofort an. Stimmt alles, sag <b>„weiter“</b> (oder tippe ✓). Mit <b>„Mikro offen lassen“</b> musst du nur einmal tippen.</p>
+<h3>Darts ansagen</h3>
+<div class="ex"><q>20, 20, 0</q><span>20 + 20 + 0 = 40</span><q>Triple 20, 19, 5</q><span>60 + 19 + 5</span><q>T20 T20 T20</q><span>180</span><q>Doppel 16</q><span>D16 = 32</span><q>Bull</q><span>50 (Bullseye)</span><q>Single Bull</q><span>25</span><q>Daneben</q><span>0</span><q>60, 57, 54</q><span>auch Punktwerte gehen</span></div>
+<h3>Einen Dart korrigieren</h3>
+<div class="ex"><q>19 ist 7</q><span>die 19 wird zur 7 (auch: „nicht 19 sondern 7“, „7 statt 19“)</span><q>zweiter ist Triple 20</q><span>ersten, zweiten, dritten oder letzten ändern</span><q>Korrektur 7</q><span>der letzte Dart wird zur 7</span><q>19 löschen</q><span>nur diesen Dart entfernen (auch: „letzten löschen“)</span><q>zurück</q><span>nach „weiter“: holt die letzte Aufnahme wieder zum Korrigieren</span></div>
+<p class="note">Oder tippe auf einen Dart, dann ist er weg, und der nächste gesagte Dart kommt an seine Stelle.</p>
+<h3>Ganze Aufnahme</h3>
+<div class="ex"><q>Insgesamt 100</q><span>100 Punkte für die Aufnahme</span><q>140</q><span>eine Zahl über 60 zählt als Gesamt</span></div>
+<h3>Steuern</h3>
+<div class="ex"><q>weiter</q><span>bestätigen (auch: okay, passt, ja)</span><q>nochmal</q><span>alle Darts neu ansagen (auch: nein, falsch, alles löschen)</span><q>zurück</q><span>letzte Aufnahme wieder öffnen</span><q>20 20 0 weiter</q><span>ansagen und gleich bestätigen</span></div>
+<h3>Gut zu wissen</h3>
+<p class="note">Am besten in <b>Safari</b> öffnen: In der Claude-App gibt es kein Mikrofon für Webseiten. Die Erkennung kommt von Apple (iOS-Diktat) und kostet nichts. Beim Checkout zählt eine gerade Zahl als Doppel („Rest 32, gesagt: 32“ = D16). Sag „Single“, wenn es wirklich ein einfaches Feld war. Wenn das Mikro nicht geht, nimm die Tastatur.</p>`
+  },
+  en: {
+    help: 'Commands', set: 'Game', undo: 'Undo', ok: 'Next', kp: 'Keypad', kpHide: 'Hide keypad', clr: 'Clear visit',
+    setH: 'Game & settings', lang: 'Language', players: 'Players', start: 'Start score', dout: 'Double out', mode: 'Input', modeD: 'Per dart', modeT: 'Visit total',
+    hf: 'Keep mic open (hands-free)', ac: 'Auto-confirm after 3 seconds', call: 'Caller: read scores aloud', newG: 'Start new game', back: 'Back to game',
+    setNote: 'Changes to players, start score or double out apply when you start a new game.',
+    player: n => 'Player ' + n, visit: 'Visit', rest: 'Left', avg: 'Avg', darts: 'Darts', high: 'High',
+    turn: n => n + ' to throw', bust: 'Bust', out: 'Checkout!', co: 'Route:',
+    micIdle: 'Tap and call your darts, e.g. “20, 20, treble 19”', micOn: 'Listening…', micOnHF: 'Listening: call your darts, then say “next”',
+    micNo: 'Voice input is not available here. Open the link in Safari (not in the Claude app), or use the keypad.',
+    micDenied: 'Microphone / speech recognition not allowed. It does not work inside the Claude app: open the link in Safari and allow the mic. The keypad always works.',
+    micAudio: 'No microphone found.', micNet: 'Speech recognition needs internet. Check your connection.', micResume: 'Mic paused: tap to keep listening',
+    heard: 'Heard:', nothing: 'Didn’t catch that. Try “20 20 0” or “treble 20”.', needScore: 'Call the score first, then say “next”.',
+    sayOk: 'Correct? Say “next” or tap ✓', legWon: n => n + ' wins the leg!', withD: d => 'Checkout on ' + d, nextLeg: 'Next leg', sayNext: 'or say “next”',
+    stAvg: 'Average', stDarts: 'Darts', stLegs: 'Legs', undone: 'Last visit reopened: fix it, then say “next”.',
+    before: 'was', nextUp: 'up next', tapDel: 'Tap = delete dart', slotDel: l => l + ' deleted. Say the right dart.', editEmpty: 'No darts to fix yet.',
+    editNF: l => l + ' not found.', editRepl: (a, b) => a + ' → ' + b + ' fixed.', editDel: l => l + ' deleted.',
+    posName: i => ['First dart', 'Second dart', 'Third dart'][i] || 'Last dart', cleared: 'Visit cleared.',
+    youReq: n => 'You require ' + n, noScore: 'No score', bustSay: 'Bust', gameShot: 'Game shot!',
+    helpH: 'How it works', got: 'Let’s play', single: 'Single', dbl: 'Double', trp: 'Treble', miss: '0', totalPh: 'Visit total',
+    helpHTML: `
+<p class="note">Tap the red mic and call the three darts of your visit. The app shows them right away. If they’re right, say <b>“next”</b> (or tap ✓). With <b>“Keep mic open”</b> you only tap once.</p>
+<h3>Calling darts</h3>
+<div class="ex"><q>20, 20, 0</q><span>20 + 20 + 0 = 40</span><q>treble 20, 19, 5</q><span>60 + 19 + 5</span><q>T20 T20 T20</q><span>180</span><q>double 16</q><span>D16 = 32</span><q>bull</q><span>50 (bullseye)</span><q>single bull</q><span>25</span><q>miss</q><span>0</span><q>60, 57, 54</q><span>point values work too</span></div>
+<h3>Fixing one dart</h3>
+<div class="ex"><q>19 is 7</q><span>the 19 becomes a 7 (also: “7 instead of 19”)</span><q>second is treble 20</q><span>change the first, second, third or last dart</span><q>delete 19</q><span>remove just that dart (also: “delete last”)</span><q>undo</q><span>after “next”: reopens the last visit to fix it</span></div>
+<p class="note">Or tap a dart to remove it; the next dart you call goes into its place.</p>
+<h3>Whole visit</h3>
+<div class="ex"><q>total 100</q><span>100 for the visit</span><q>140</q><span>one number above 60 counts as the total</span></div>
+<h3>Control</h3>
+<div class="ex"><q>next</q><span>confirm (also: okay, continue, yes)</span><q>again</q><span>re-call all darts (also: no, wrong, clear all)</span><q>undo</q><span>reopen the last visit</span><q>20 20 0 next</q><span>call and confirm in one go</span></div>
+<h3>Good to know</h3>
+<p class="note">Open it in <b>Safari</b>: web pages get no microphone inside the Claude app. Recognition is Apple’s built-in dictation and is free. On a checkout an even number counts as a double (“32 left, said: 32” = D16). Say “single” if it really was a single. If the mic doesn’t work, use the keypad.</p>`
+  }
+};
+
+// ---------- state ----------
+const defLang = (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en';
+let S = {
+  v: 1,
+  set: { lang: defLang, n: 2, names: ['', '', '', ''], start: 501, dout: true, mode: 'dart', hf: true, ac: false, call: false },
+  game: null,
+  pend: { darts: [], total: null },
+  helpSeen: false
+};
+function newGame() {
+  const s = S.set;
+  S.game = { n: s.n, names: s.names.slice(0, s.n).map(x => x.trim()), start: s.start, dout: s.dout, legs: [], visits: [], starter: 0, won: Array(s.n).fill(0) };
+  S.pend = { darts: [], total: null };
+}
+const T = () => TXT[S.set.lang] || TXT.de;
+function save() { try { localStorage.setItem('darts501', JSON.stringify(S)); } catch (e) { } }
+
+// ---------- derived ----------
+const G = () => S.game;
+const pname = p => G().names[p] || T().player(p + 1);
+const legOver = () => { const v = G().visits; return v.length && v[v.length - 1].out; };
+const cur = () => (G().starter + G().visits.length) % G().n;
+const rest = p => G().start - G().visits.filter(v => v.p === p).reduce((a, v) => a + v.pts, 0);
+function stats(p) {
+  const all = G().legs.flatMap(l => l.visits).concat(G().visits).filter(v => v.p === p);
+  const pts = all.reduce((a, v) => a + v.pts, 0), d = all.reduce((a, v) => a + v.n, 0);
+  return { avg: d ? (pts / d * 3) : 0, darts: G().visits.filter(v => v.p === p).reduce((a, v) => a + v.n, 0), high: all.reduce((a, v) => Math.max(a, v.pts), 0) };
+}
+function pendEval() {
+  const p = cur(), r = rest(p), g = G();
+  if (S.pend.total != null) return Object.assign({ n: 3 }, Core.totalOk(r, S.pend.total, g.dout));
+  if (!S.pend.darts.length) return null;
+  const e = Core.evalDarts(r, S.pend.darts, g.dout);
+  e.n = (e.out || e.bust) ? e.used : 3;
+  return e;
+}
+const pendDone = () => { const e = pendEval(); return e && (S.pend.total != null || e.out || e.bust || S.pend.darts.length >= 3); };
+
+// ---------- actions ----------
+let msg = '', msgErr = false, heardTxt = '', acTimer = null;
+function setMsg(m, err) { msg = m; msgErr = !!err; }
+let insertAt = null; // a tapped-away slot: the next single dart goes back there
+function addDarts(batch) {
+  if (legOver()) return;
+  const P = S.pend;
+  if (insertAt != null && batch.length === 1 && P.total == null && P.darts.length < 3) {
+    P.darts.splice(Math.min(insertAt, P.darts.length), 0, batch[0]); insertAt = null; P.restored = false; return;
+  }
+  insertAt = null;
+  const e = pendEval();
+  const ended = e && (e.out || e.bust);
+  if (batch.length >= 3 || P.total != null || ended || P.darts.length + batch.length > 3) P.darts = batch.slice(0, 3);
+  else P.darts = P.darts.concat(batch);
+  P.total = null; P.restored = false;
+}
+function setTotal(v) { if (legOver()) return; insertAt = null; S.pend = { darts: [], total: v }; }
+// matches a spoken target ("19", "Triple 19") against the darts on screen, newest first
+function findDart(t) {
+  const D = S.pend.darts;
+  const base = d => d.m === 3 ? d.v / 3 : d.m === 2 ? (d.v === 50 ? 50 : d.v / 2) : d.v;
+  for (let i = D.length - 1; i >= 0; i--) if (D[i].v === t.v && (!t.exact || D[i].m === t.m || (t.m === null && D[i].m !== 3 && D[i].m !== 2))) return i;
+  if (!t.exact) for (let i = D.length - 1; i >= 0; i--) if (base(D[i]) === t.base) return i;
+  return -1;
+}
+function editPend(a) {
+  const t = T(), D = S.pend.darts;
+  if (legOver()) return;
+  if (!D.length) { setMsg(t.editEmpty, true); return; }
+  let i = a.target ? findDart(a.target) : (a.pos === -1 ? D.length - 1 : a.pos);
+  if (i < 0 || i >= D.length) { setMsg(a.target ? t.editNF(Core.label(a.target)) : t.editNF(t.posName(a.pos)), true); return; }
+  const old = Core.label(D[i]);
+  if (a.repl) { D[i] = a.repl; setMsg(t.editRepl(old, Core.label(a.repl))); }
+  else { D.splice(i, 1); setMsg(t.editDel(old)); }
+  insertAt = null; S.pend.restored = false; editFlash = a.repl ? i : -1;
+}
+let editFlash = -1;
+function commit(fromVoice) {
+  clearTimeout(acTimer);
+  if (legOver()) { nextLeg(); return; }
+  const e = pendEval();
+  if (!e) { setMsg(T().needScore); return; }
+  const p = cur();
+  const labels = S.pend.total != null ? [String(S.pend.total)] : S.pend.darts.slice(0, e.used).map(Core.label);
+  const v = { p, pts: e.pts, n: e.n, d: labels, bust: !!e.bust, out: !!e.out, raw: S.pend.darts.slice(), tot: S.pend.total };
+  if (e.out && e.outDart && e.outDart.m !== 2) v.d[v.d.length - 1] = e.outDart.v === 50 ? 'Bull' : 'D' + e.outDart.v / 2;
+  G().visits.push(v);
+  S.pend = { darts: [], total: null }; insertAt = null;
+  setMsg('');
+  announce(v);
+}
+function nextLeg() {
+  const g = G(), last = g.visits[g.visits.length - 1];
+  g.legs.push({ visits: g.visits, winner: last.p, starter: g.starter });
+  g.won[last.p]++;
+  g.visits = []; g.starter = (g.starter + 1) % g.n;
+  S.pend = { darts: [], total: null };
+}
+function undo() {
+  clearTimeout(acTimer);
+  const g = G();
+  insertAt = null;
+  if ((S.pend.darts.length || S.pend.total != null) && !S.pend.restored) { S.pend = { darts: [], total: null }; setMsg(T().cleared); return; }
+  if (!g.visits.length && g.legs.length) { const l = g.legs.pop(); g.won[l.winner]--; g.visits = l.visits; g.starter = l.starter; }
+  if (g.visits.length) {
+    // reopen the last visit with its darts, so a single dart can be fixed
+    const v = g.visits.pop();
+    if (v.raw && v.raw.length) S.pend = { darts: v.raw.slice(), total: null, restored: true };
+    else if (v.tot != null) S.pend = { darts: [], total: v.tot, restored: true };
+    else S.pend = { darts: [], total: null };
+    setMsg(T().undone);
+  } else S.pend = { darts: [], total: null };
+}
+function clearPend() { clearTimeout(acTimer); insertAt = null; S.pend = { darts: [], total: null }; setMsg(T().cleared); }
+function applyVoice(text) {
+  const acts = Core.parse(text, S.set.mode);
+  heardTxt = text.trim();
+  if (!acts.length) { setMsg(T().nothing, true); update(); return; }
+  setMsg('');
+  for (const a of acts) {
+    if (a.k === 'darts') addDarts(a.darts);
+    else if (a.k === 'total') setTotal(a.v);
+    else if (a.k === 'confirm') commit(true);
+    else if (a.k === 'clear') clearPend();
+    else if (a.k === 'undo') undo();
+    else if (a.k === 'edit') editPend(a);
+  }
+  afterInput();
+}
+function afterInput() {
+  clearTimeout(acTimer);
+  if (pendDone() && !legOver()) {
+    if (!msg) setMsg(T().sayOk);
+    if (S.set.ac) acTimer = setTimeout(() => { if (pendDone()) { commit(); update(); } }, 3000);
+  }
+  update();
+}
+
+// ---------- caller (speech synthesis) ----------
+let speaking = false, speakUntil = 0;
+function say(text) {
+  if (!S.set.call || !('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = S.set.lang === 'de' ? 'de-DE' : 'en-GB'; u.rate = 1.0;
+    speaking = true;
+    u.onend = u.onerror = () => { speaking = false; speakUntil = Date.now() + 600; };
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) { speaking = false; }
+}
+function announce(v) {
+  const t = T();
+  if (v.out) return say(t.gameShot);
+  if (v.bust) return say(t.bustSay);
+  let s = v.pts === 0 ? t.noScore : String(v.pts);
+  const r = rest(cur());
+  if (G().dout && r <= 170 && Core.checkout(r, 3, true)) s += '. ' + t.youReq(r);
+  say(s);
+}
+
+// ---------- speech recognition ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let lastIdx = 0, rec = null, want = false, live = false, micState = SR ? 'idle' : 'none', processed = {}, processedAt = {}, debT = null, interim = '';
+function pick(res) {
+  for (let a = 0; a < res.length; a++) if (Core.parse(res[a].transcript, S.set.mode).length) return res[a].transcript;
+  return res[0].transcript;
+}
+function handleText(i, t) {
+  clearTimeout(debT); debT = null;
+  const p = processed[i] || '', now = Date.now();
+  let nt;
+  if (t.startsWith(p)) nt = t.slice(p.length);
+  else if (!p || now - (processedAt[i] || 0) > 2000) nt = t; // a new phrase that reused this slot
+  else { processed[i] = t; processedAt[i] = now; return; } // a quick revision of text already used
+  processed[i] = t; processedAt[i] = now; interim = '';
+  if (speaking || Date.now() < speakUntil) return;
+  if (nt.trim()) applyVoice(nt);
+}
+function makeRec() {
+  const r = new SR();
+  r.lang = S.set.lang === 'de' ? 'de-DE' : 'en-GB';
+  r.continuous = !!S.set.hf; r.interimResults = true; r.maxAlternatives = 3;
+  processed = {}; processedAt = {};
+  r.onstart = () => { live = true; micState = 'on'; update(); };
+  r.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i], t = pick(res); lastIdx = i;
+      if (res.isFinal) handleText(i, t);
+      else {
+        interim = t; clearTimeout(debT);
+        debT = setTimeout(() => { handleText(i, t); }, 1100);
+        drawHeard();
+      }
+    }
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; micState = 'denied'; setMsg(T().micDenied, true); kpOpen = true; }
+    else if (e.error === 'audio-capture') { want = false; micState = 'idle'; setMsg(T().micAudio, true); }
+    else if (e.error === 'network') { setMsg(T().micNet, true); }
+    update();
+  };
+  r.onend = () => {
+    live = false;
+    if (debT) { clearTimeout(debT); debT = null; if (interim) handleText(lastIdx, interim); }
+    if (want && S.set.hf && micState !== 'denied') {
+      setTimeout(() => {
+        if (!want) return;
+        try { rec = makeRec(); rec.start(); } catch (err) { want = false; micState = 'paused'; update(); }
+      }, 250);
+    } else { want = false; if (micState === 'on') micState = 'idle'; }
+    update();
+  };
+  return r;
+}
+function micTap() {
+  unlockAudio();
+  if (!SR) { setMsg(T().micNo, true); openKp(true); update(); return; }
+  if (want || live) { want = false; try { rec && rec.stop(); } catch (e) { } micState = 'idle'; update(); return; }
+  want = true; setMsg('');
+  try { rec = makeRec(); rec.start(); micState = 'on'; } catch (e) { want = false; micState = 'idle'; setMsg(T().micNo, true); }
+  wake();
+  update();
+}
+let audioUnlocked = false;
+function unlockAudio() {
+  if (audioUnlocked || !('speechSynthesis' in window)) return;
+  audioUnlocked = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { }
+}
+let lock = null;
+async function wake() { try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } } catch (e) { } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && want) wake(); });
+
+// ---------- keypad ----------
+let kpOpen = false, kpMod = 1, kpTot = '';
+function openKp(v) { kpOpen = v; }
+function drawKp() {
+  const el = $('kp'), t = T();
+  el.classList.toggle('open', kpOpen); $('app').classList.toggle('kpo', kpOpen);
+  $('tKp').textContent = kpOpen ? t.kpHide : t.kp;
+  if (!kpOpen) return;
+  if (S.set.mode === 'total') {
+    el.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-dg="${n}">${n}</button>`).join('') +
+      `<button class="m w2" data-dg="del">⌫</button><button class="w2 num" disabled style="background:#0c0f0d;color:var(--gold)">${esc(kpTot || t.totalPh)}</button><button class="m" data-dg="ok">✓</button>`;
+    return;
+  }
+  el.innerHTML = Array.from({ length: 20 }, (_, i) => `<button data-n="${i + 1}">${i + 1}</button>`).join('') +
+    `<button class="m ${kpMod === 2 ? 'sel' : ''}" data-mod="2">${t.dbl}</button><button class="m ${kpMod === 3 ? 'sel' : ''}" data-mod="3">${t.trp}</button>` +
+    `<button data-n="25">25</button><button data-n="50" class="m">Bull</button><button data-n="0">0</button>`;
+}
+$('kp').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mod) { kpMod = kpMod === +b.dataset.mod ? 1 : +b.dataset.mod; drawKp(); return; }
+  if (b.dataset.dg != null) {
+    const d = b.dataset.dg;
+    if (d === 'del') kpTot = kpTot.slice(0, -1);
+    else if (d === 'ok') { if (kpTot !== '') { const v = Math.min(180, +kpTot); setTotal(v); kpTot = ''; afterInput(); return; } }
+    else if (kpTot.length < 3) kpTot += d;
+    drawKp(); return;
+  }
+  if (b.dataset.n != null) {
+    let n = +b.dataset.n, d;
+    if (n === 0) d = { v: 0, m: 0 };
+    else if (n === 50) d = { v: 50, m: 2 };
+    else if (n === 25) d = { v: kpMod === 2 ? 50 : 25, m: kpMod === 2 ? 2 : 1 };
+    else d = { v: n * kpMod, m: kpMod };
+    kpMod = 1;
+    if (pendDone()) S.pend = { darts: [], total: null };
+    addDarts([d]); heardTxt = ''; setMsg(''); afterInput();
+  }
+});
+
+// ---------- rendering ----------
+// ---- rolling score numbers ----
+const shown = {}, anim = {};
+let animRaf = null, lastGameRef = null;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const remEl = p => document.querySelector(`.pl[data-p="${p}"] .rem`);
+function rollTo(p, to) {
+  if (shown[p] === undefined || reduceMotion) { shown[p] = to; return; }
+  const goal = anim[p] ? anim[p].to : shown[p];
+  if (goal === to) return;
+  const from = shown[p];
+  anim[p] = { from, to, t0: performance.now(), dur: Math.min(1100, 320 + Math.abs(to - from) * 5) };
+  const card = document.querySelector(`.pl[data-p="${p}"]`);
+  if (card && to !== goal) {
+    const chip = document.createElement('span');
+    chip.className = 'delta ' + (to < goal ? 'down' : 'up');
+    chip.textContent = (to < goal ? '−' : '+') + Math.abs(goal - to);
+    card.appendChild(chip); setTimeout(() => chip.remove(), 1200);
+  }
+  if (!animRaf) animRaf = requestAnimationFrame(stepRoll);
+}
+function stepRoll(now) {
+  animRaf = null;
+  let more = false;
+  for (const p of Object.keys(anim)) {
+    const a = anim[p], k = Math.min(1, (now - a.t0) / a.dur), e = 1 - (1 - k) ** 3;
+    shown[p] = Math.round(a.from + (a.to - a.from) * e);
+    const el = remEl(p);
+    if (el) el.textContent = shown[p];
+    if (k >= 1) { delete anim[p]; if (el) { el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); } }
+    else more = true;
+  }
+  if (more) animRaf = requestAnimationFrame(stepRoll);
+}
+// what the big number should say right now: live while darts are being called
+function liveRest(p) {
+  const r = rest(p);
+  if (p !== cur() || legOver()) return { now: r, was: null };
+  const e = pendEval();
+  if (!e) return { now: r, was: null };
+  if (e.bust) return { now: r, was: r, bust: true };
+  return { now: e.out ? 0 : e.rest, was: r };
+}
+let lastHero = null;
+function drawBoard() {
+  const g = G(), t = T(), el = $('board');
+  if (lastGameRef !== g) { for (const k in shown) delete shown[k]; for (const k in anim) delete anim[k]; lastGameRef = g; lastHero = null; }
+  const over = legOver(), last = g.visits[g.visits.length - 1];
+  const h = over ? last.p : cur();
+  const live = g.names.map((_, p) => liveRest(p));
+  const disp = p => shown[p] === undefined ? live[p].now : shown[p];
+  const legs = p => g.won[p] ? `<span class="legs">${'<span></span>'.repeat(g.won[p])}</span>` : '';
+  const L = live[h], st = stats(h);
+  const was = L.was == null ? `<span class="was" style="visibility:hidden" aria-hidden="true">${t.before} <b>${rest(h)}</b></span>`
+    : L.bust ? `<span class="was bust">${t.bust}</span>` : `<span class="was">${t.before} <b>${L.was}</b></span>`;
+  // others, in throwing order after the active player
+  const order = []; for (let k = 1; k < g.n; k++) order.push((h + k) % g.n);
+  el.innerHTML = `<div class="pl hero${lastHero !== null && lastHero !== h ? ' swap' : ''}" data-p="${h}">
+      <div class="top">${over ? '' : '<i></i>'}<span class="nm">${esc(pname(h))}</span>${legs(h)}</div>
+      <div class="bigrow"><div class="rem">${disp(h)}</div>
+        <div class="side">${was}<div class="st"><span>${t.avg}</span><b>${st.avg.toFixed(1)}</b><span>${t.darts}</span><b>${st.darts}</b><span>${t.high}</span><b>${st.high}</b></div></div></div>
+    </div>` + (order.length ? `<div class="others">${order.map((p, k) => `<div class="pl mini${k === 0 && !over ? ' up' : ''}" data-p="${p}" title="${k === 0 && !over ? esc(t.nextUp) : ''}">
+      <div class="nm">${esc(pname(p))} ${legs(p)}</div>
+      <div class="bot"><div class="rem">${disp(p)}</div>${g.n <= 3 ? `<span class="nx">${t.avg} ${stats(p).avg.toFixed(1)}</span>` : ''}</div></div>`).join('')}</div>` : '');
+  lastHero = h;
+  live.forEach((Lp, p) => rollTo(p, Lp.now));
+}
+function drawVisit() {
+  const t = T(), g = G(), p = cur(), r = rest(p), e = pendEval(), P = S.pend;
+  let slots = '';
+  if (P.total != null) slots = `<div class="slot f total">${P.total}</div>`;
+  else for (let i = 0; i < 3; i++) {
+    const d = P.darts[i];
+    if (!d) { slots += `<div class="slot${insertAt === i || (insertAt != null && insertAt > P.darts.length - 1 && i === P.darts.length) ? ' gap' : ''}"></div>`; continue; }
+    let l = Core.label(d), cls = 'slot f' + (editFlash === i ? ' ed' : '');
+    if (e && e.out && i === e.upto && e.outDart && e.outDart.m !== 2) l = d.v === 50 ? 'Bull' : 'D' + d.v / 2;
+    if (/^T/.test(l)) cls += ' t'; else if (/^D|Bull/.test(l)) cls += ' d';
+    if (e && (e.out || e.bust) && i > e.upto) cls += ' x';
+    slots += `<button class="${cls}" data-i="${i}" aria-label="${esc(t.tapDel)}: ${esc(l)}">${esc(l)}</button>`;
+  }
+  let left = '', right = '';
+  if (e && e.bust) left = `<span class="flag bust">${t.bust}</span>`;
+  else if (e && e.out) left = `<span class="flag out">${t.out}</span>`;
+  else if (e) left = `<span class="sum num">${t.visit} ${e.pts} · ${t.rest} ${e.rest}</span>`;
+  const after = e && !e.bust && !e.out ? e.rest : r;
+  const dl = e && !e.bust && !e.out && P.total == null ? 3 - P.darts.length : 3;
+  const route = !(e && (e.bust || e.out)) && dl > 0 ? Core.checkout(after, dl, g.dout) : null;
+  if (route) right = `<span class="co">${t.co} ${route.map(x => `<span>${x}</span>`).join('')}</span>`;
+  $('visit').innerHTML = `<div class="vh"><span><b>${esc(t.turn(pname(p)))}</b></span><span class="tip">${P.darts.length && !legOver() ? esc(t.tapDel) : ''}</span></div>
+    <div class="slots">${slots}</div><div class="vs">${left}${right}</div>`;
+  editFlash = -1;
+}
+function drawHeard() {
+  const t = T();
+  let h = '';
+  const shown = interim || heardTxt;
+  if (shown) h += `${t.heard} <q>${esc(shown)}</q><br>`;
+  if (msg) h += msgErr ? `<span class="err">${esc(msg)}</span>` : esc(msg);
+  $('heard').innerHTML = h;
+}
+function drawMic() {
+  const t = T(), m = $('mic');
+  m.className = micState === 'on' ? 'on' : (micState === 'none' || micState === 'denied') ? 'off' : '';
+  $('miclbl').textContent = micState === 'on' ? (S.set.hf ? t.micOnHF : t.micOn) : micState === 'paused' ? t.micResume : micState === 'none' ? t.micNo : micState === 'denied' ? '' : t.micIdle;
+}
+function drawWin() {
+  const w = $('win'), t = T();
+  if (!legOver()) { w.classList.remove('open'); return; }
+  const g = G(), last = g.visits[g.visits.length - 1], st = stats(last.p);
+  const dartsLeg = g.visits.filter(v => v.p === last.p).reduce((a, v) => a + v.n, 0);
+  $('winBody').innerHTML = `<h2>${esc(t.legWon(pname(last.p)))}</h2>
+    <div class="co2 num">${last.pts}</div><div>${esc(t.withD(last.d[last.d.length - 1]))}</div>
+    <div class="wst"><div><b>${st.avg.toFixed(1)}</b>${t.stAvg}</div><div><b>${dartsLeg}</b>${t.stDarts}</div><div><b>${g.won[last.p] + 1}</b>${t.stLegs}</div></div>
+    <button class="big" id="bNext">${t.nextLeg}</button><div class="note" style="color:#5b5442;margin-top:8px">${t.sayNext}</div>
+    <button class="lnk" id="bWUndo" style="color:#5b5442;margin-top:4px">${t.undo}</button>`;
+  w.classList.add('open');
+}
+function drawStatic() {
+  const t = T();
+  document.documentElement.lang = S.set.lang;
+  const map = { tHelp: 'help', tSet: 'set', tUndo: 'undo', tOk: 'ok', tClr: 'clr', tSetH: 'setH', lLang: 'lang', lN: 'players', lStart: 'start', lDO: 'dout', lMode: 'mode', tModeD: 'modeD', tModeT: 'modeT', lHF: 'hf', lAC: 'ac', lCall: 'call', bNew: 'newG', bBack: 'back', tSetNote: 'setNote', tHelpH: 'helpH', bGot: 'got' };
+  for (const [id, k] of Object.entries(map)) $(id).textContent = t[k];
+  $('helpBody').innerHTML = t.helpHTML;
+}
+function drawSettings() {
+  const s = S.set;
+  for (const [id, val] of [['sLang', s.lang], ['sN', String(s.n)], ['sStart', String(s.start)], ['sMode', s.mode]])
+    $(id).querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === val));
+  $('cDO').checked = s.dout; $('cHF').checked = s.hf; $('cAC').checked = s.ac; $('cCall').checked = s.call;
+  const nm = $('names');
+  nm.innerHTML = Array.from({ length: s.n }, (_, i) => `<input type="text" id="nm${i}" maxlength="16" placeholder="${esc(T().player(i + 1))}" value="${esc(s.names[i] || '')}">`).join('');
+}
+function update() {
+  drawBoard(); drawVisit(); drawHeard(); drawMic(); drawKp(); drawWin();
+  $('bOk').disabled = !legOver() && !pendEval();
+  save();
+}
+
+// ---------- wiring ----------
+$('mic').addEventListener('click', micTap);
+$('visit').addEventListener('click', e => {
+  const b = e.target.closest('button.slot'); if (!b || legOver()) return;
+  const i = +b.dataset.i, D = S.pend.darts; if (!D[i]) return;
+  const l = Core.label(D[i]); D.splice(i, 1); S.pend.restored = false;
+  insertAt = i; setMsg(T().slotDel(l)); clearTimeout(acTimer); update();
+});
+$('bOk').addEventListener('click', () => { unlockAudio(); commit(); heardTxt = ''; update(); });
+$('bUndo').addEventListener('click', () => { undo(); update(); });
+$('bClr').addEventListener('click', () => { clearPend(); update(); });
+$('bKp').addEventListener('click', () => { openKp(!kpOpen); update(); });
+$('win').addEventListener('click', e => {
+  if (e.target.closest('#bNext')) { nextLeg(); setMsg(''); heardTxt = ''; update(); }
+  if (e.target.closest('#bWUndo')) { undo(); update(); }
+});
+const openSheet = id => { $(id).classList.add('open'); };
+document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => {
+  if (e.target === sh || e.target.closest('[data-close]')) {
+    sh.classList.remove('open');
+    if (sh.id === 'helpSheet') { S.helpSeen = true; save(); }
+  }
+}));
+$('bHelp').addEventListener('click', () => openSheet('helpSheet'));
+$('bSet').addEventListener('click', () => { drawSettings(); openSheet('setSheet'); });
+for (const [id, key, num] of [['sLang', 'lang'], ['sN', 'n', 1], ['sStart', 'start', 1], ['sMode', 'mode']]) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    readNames();
+    S.set[key] = num ? +b.dataset.v : b.dataset.v;
+    if (key === 'lang') { drawStatic(); if (rec && (want || live)) { want = false; try { rec.stop(); } catch (er) { } micState = 'idle'; } }
+    drawSettings(); update();
+  });
+}
+function readNames() { for (let i = 0; i < 4; i++) { const el = $('nm' + i); if (el) S.set.names[i] = el.value; } }
+$('names').addEventListener('input', () => { readNames(); save(); });
+for (const [id, key] of [['cDO', 'dout'], ['cHF', 'hf'], ['cAC', 'ac'], ['cCall', 'call']])
+  $(id).addEventListener('change', e => { S.set[key] = e.target.checked; if (key === 'call' && e.target.checked) { unlockAudio(); } save(); update(); });
+$('bNew').addEventListener('click', () => { readNames(); newGame(); heardTxt = ''; setMsg(''); $('setSheet').classList.remove('open'); update(); });
+
+// ---------- boot ----------
+function start(data) {
+  let d = data && data.S;
+  if (!d) { try { d = JSON.parse(localStorage.getItem('darts501') || 'null'); } catch (e) { d = null; } }
+  if (d && d.v === 1 && d.set) { S = Object.assign(S, d); S.set = Object.assign({}, S.set, d.set); }
+  if (!S.game) newGame();
+  if (!S.pend) S.pend = { darts: [], total: null };
+  if (!SR) kpOpen = true;
+  drawStatic(); update();
+  if (!S.helpSeen) openSheet('helpSheet');
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ S }));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+window.__dartsTest = { applyVoice, state: () => S, commit, update, pendEval };
+}
+</script>
+</body>
+</html>
