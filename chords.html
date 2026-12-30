@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<title>Songbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf9f6,#121212);--ink:light-dark(#1b1b1b,#ececec);--mute:light-dark(#77746d,#8f8f8f);--line:light-dark(#e6e3dc,#262626);--card:light-dark(#ffffff,#1b1b1b);--acc:light-dark(#c8371f,#ff6b4a);--fs:19px}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg{display:block}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left))}
+.view{display:none}.view.on{display:block}
+/* top bar */
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:env(safe-area-inset-top)}
+.bar .wrap{display:flex;align-items:center;gap:6px;height:56px}
+.bar h1{font-size:22px;font-weight:700;margin:0;flex:1;letter-spacing:-.01em}
+.ib{width:44px;height:44px;border-radius:22px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ib:active{background:var(--line)}
+.ib svg{width:22px;height:22px}
+.ib.on{color:var(--acc)}
+/* library */
+#q{width:100%;height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px;font-size:16px;margin:4px 0 8px}
+#list{list-style:none;margin:0;padding:0 0 120px}
+#list li button{width:100%;text-align:left;display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+#list .tt{font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .ar{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .k{margin-left:auto;font-weight:700;color:var(--acc);font-size:15px;flex:none}
+#list .tx{flex:1}
+.empty{color:var(--mute);padding:40px 0;text-align:center}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));height:56px;padding:0 22px 0 18px;border-radius:28px;background:var(--ink);color:var(--bg);font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px #0003;z-index:4}
+.fab svg{width:20px;height:20px}
+/* song */
+#songHead{padding:6px 0 18px}
+#songHead h2{font-size:30px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.015em}
+#songHead .meta{color:var(--mute);margin-top:6px;font-size:15px;display:flex;gap:14px;flex-wrap:wrap}
+#songHead .meta b{color:var(--ink);font-weight:600}
+#diag{display:none;gap:10px;overflow-x:auto;padding:4px 0 14px;scroll-snap-type:x proximity}
+#diag.on{display:flex}
+#diag figure{margin:0;flex:none;text-align:center;scroll-snap-align:start}
+#diag figcaption{font-weight:700;font-size:14px;color:var(--acc)}
+#sheet{font-size:var(--fs);line-height:1.25;padding-bottom:55vh}
+.ln{min-height:1.25em;margin:0 0 .1em}
+.ln.ch{margin-top:.45em}
+.w{display:inline-flex;vertical-align:bottom}
+.p{display:inline-flex;flex-direction:column}
+.c{font-weight:700;color:var(--acc);font-size:.86em;white-space:pre;padding-right:.4em;cursor:pointer;line-height:1.35}
+.c:empty::after{content:"\200b"}
+.t{white-space:pre}
+.chordonly .c{padding-right:1.1em}
+.chordonly .t{display:none}
+.t:empty::after{content:"\200b"}
+.sec{font-size:.68em;font-weight:700;color:var(--mute);margin:1.5em 0 .35em}
+.sec:first-child{margin-top:0}
+.cho{border-left:3px solid var(--acc);padding-left:.75em;margin-left:-.75em}
+.cmt{font-style:italic;color:var(--mute);font-size:.85em;margin:.6em 0}
+.tab{font:.72em/1.35 ui-monospace,Menlo,monospace;white-space:pre;overflow-x:auto;margin:.4em 0}
+.gap{height:.8em}
+/* toolbar */
+#tools{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:0 0 env(safe-area-inset-bottom);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);transition:transform .25s}
+#tools.hide{transform:translateY(calc(100% - 6px))}
+#tools .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:76px}
+.grp{display:flex;align-items:center;gap:2px}
+.grp.r{justify-content:flex-end}
+.grp .ib{width:40px;height:40px}
+.val{min-width:46px;text-align:center;line-height:1.1}
+.val b{display:block;font-size:17px}
+.val small{color:var(--mute);font-size:11px}
+#play{width:58px;height:58px;border-radius:29px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center}
+#play svg{width:26px;height:26px}
+/* editor */
+.fld{display:block;margin:10px 0}
+.fld span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.fld input{width:100%;height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:16px}
+#txt{width:100%;min-height:52vh;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font:15px/1.45 ui-monospace,Menlo,monospace;resize:vertical;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 40px}
+.btn{height:46px;padding:0 18px;border-radius:23px;background:var(--line);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.del{color:var(--acc);margin-left:auto}
+details{margin:6px 0 4px;color:var(--mute);font-size:14px}
+details summary{cursor:pointer;padding:8px 0;color:var(--ink);font-weight:600}
+details pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;overflow-x:auto;color:var(--ink)}
+/* sheets / popovers */
+.modal{position:fixed;inset:0;background:#0006;z-index:10;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.modal>div{background:var(--bg);width:100%;max-width:760px;border-radius:20px 20px 0 0;padding:18px 20px max(20px,env(safe-area-inset-bottom));max-height:88dvh;overflow:auto}
+.modal h3{margin:0 0 10px;font-size:20px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;background:var(--line);border-radius:10px;padding:3px}
+.seg button{height:34px;padding:0 12px;border-radius:8px;font-size:14px;font-weight:600;color:var(--mute)}
+.seg button.sel{background:var(--card);color:var(--ink)}
+#chordPop{text-align:center}
+#chordPop .big{font-size:28px;font-weight:700;color:var(--acc);margin-bottom:6px}
+.note{color:var(--mute);font-size:14px}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s;max-width:86vw;text-align:center}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- LIBRARY -->
+<section class="view" id="vLib">
+  <div class="bar"><div class="wrap">
+    <h1 id="tLib">Songbook</h1>
+    <button class="ib" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div></div>
+  <div class="wrap">
+    <input id="q" type="search" placeholder="Suchen" autocomplete="off">
+    <ul id="list"></ul>
+  </div>
+  <button class="fab" id="bNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg><span id="tNew">Song</span></button>
+</section>
+
+<!-- SONG -->
+<section class="view" id="vSong">
+  <div class="bar"><div class="wrap">
+    <button class="ib" id="bBack" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span style="flex:1"></span>
+    <button class="ib" id="bDiag" aria-label="Griffbilder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 8h14M5 13h14M9.7 3v18M14.3 3v18"/><circle cx="9.7" cy="10.5" r="1.6" fill="currentColor"/><circle cx="14.3" cy="15.5" r="1.6" fill="currentColor"/></svg></button>
+    <button class="ib" id="bSize" aria-label="Schriftgröße"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19l5-13 5 13M4.8 14.5h6.4M14 19l3.5-8.5L21 19M15.2 16.2h4.6"/></svg></button>
+    <button class="ib" id="bEdit" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
+  </div></div>
+  <div class="wrap">
+    <div id="songHead"></div>
+    <div id="diag"></div>
+    <div id="sheet"></div>
+  </div>
+  <div id="tools"><div class="wrap">
+    <div class="grp">
+      <button class="ib" id="tDown" aria-label="Halbton tiefer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></button>
+      <div class="val" id="keyVal"><b>C</b><small>Tonart</small></div>
+      <button class="ib" id="tUp" aria-label="Halbton höher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <button id="play" aria-label="Autoscroll"><svg id="icPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
+    <div class="grp r">
+      <button class="ib" id="sDown" aria-label="Langsamer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></button>
+      <div class="val" id="spdVal"><b>3</b><small>Tempo</small></div>
+      <button class="ib" id="sUp" aria-label="Schneller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </div></div>
+</section>
+
+<!-- EDITOR -->
+<section class="view" id="vEdit">
+  <div class="bar"><div class="wrap">
+    <button class="ib" id="eBack" aria-label="Abbrechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h1 id="eHead" style="font-size:18px">Neuer Song</h1>
+  </div></div>
+  <div class="wrap">
+    <label class="fld"><span id="lTitle">Titel</span><input id="fTitle" autocomplete="off"></label>
+    <label class="fld"><span id="lArtist">Interpret</span><input id="fArtist" autocomplete="off"></label>
+    <label class="fld"><span id="lText">Akkorde &amp; Text: einfach einfügen</span><textarea id="txt" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
+    <details><summary id="tFmt">Welche Formate gehen?</summary><div id="fmtBody"></div></details>
+    <div class="row">
+      <button class="btn pri" id="eSave">Speichern</button>
+      <button class="btn" id="ePaste">Aus Zwischenablage</button>
+      <button class="btn del" id="eDel">Löschen</button>
+    </div>
+  </div>
+</section>
+
+<!-- settings -->
+<div class="modal" id="mSet"><div>
+  <h3 id="tSetH">Einstellungen</h3>
+  <div class="opt"><span id="lLang">Sprache</span><div class="seg" id="sLang"><button data-v="de">Deutsch</button><button data-v="en">English</button></div></div>
+  <div class="opt"><span id="lNot">Akkordnamen</span><div class="seg" id="sNot"><button data-v="int">B · Bb</button><button data-v="de">H · B</button></div></div>
+  <div class="opt"><span id="lBak">Backup</span><span style="display:flex;gap:8px"><button class="btn" id="bExp">Export</button><button class="btn" id="bImp">Import</button></span></div>
+  <input type="file" id="fileIn" accept=".json,.txt,.cho,.chopro,.chordpro,.crd,text/plain,application/json" multiple hidden>
+  <p class="note" id="tPriv"></p>
+  <div class="row" style="margin-bottom:0"><button class="btn pri" data-close id="bOk">Fertig</button><button class="btn" id="bDemo" style="margin-left:auto"></button></div>
+</div></div>
+
+<!-- chord diagram popover -->
+<div class="modal" id="mChord"><div id="chordPop"></div></div>
+<div id="toast" role="status"></div>
+
+<script id="core">
+/* ============ CORE: parsing, transposing, chord shapes (no DOM) ============ */
+var Core = (function () {
+  const SH = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const FL = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11, H: 11 };
+  // root, accidental, quality, bass
+  const RE = /^([A-H])(#|b|♯|♭)?([^\/\s]*)(?:\/([A-H])(#|b|♯|♭)?)?$/;
+  const QUAL = /^(?:maj|min|mi|ma|m|M|dim|aug|sus|add|no|omit|alt|\+|°|ø|Δ|-|\d|b|#|♭|♯|\(|\)|,)*$/;
+  function noteIdx(l, acc) { let i = BASE[l]; if (acc === '#' || acc === '♯') i++; if (acc === 'b' || acc === '♭') i--; return (i + 12) % 12; }
+  function parse(ch) {
+    const m = String(ch).match(RE);
+    if (!m || !QUAL.test(m[3])) return null;
+    // German "B" means Bb only when the text uses H; we treat B as B (international) and H as B
+    return { root: noteIdx(m[1], m[2]), flat: m[2] === 'b' || m[2] === '♭', q: m[3], bass: m[4] ? noteIdx(m[4], m[5]) : null, bflat: m[5] === 'b' || m[5] === '♭', h: m[1] === 'H' };
+  }
+  const isChord = s => !!parse(s);
+  const FLAT_MAJ = new Set([5, 10, 3, 8, 1, 6]), FLAT_MIN = new Set([2, 7, 0, 5, 10, 3]);
+  const isMinorQ = q => /^(m(?!aj)|min|mi(?!d)|-)/.test(q);
+  function useFlats(keyChord) {
+    const k = parse(keyChord); if (!k) return false;
+    return isMinorQ(k.q) ? FLAT_MIN.has(k.root) : FLAT_MAJ.has(k.root);
+  }
+  function name(i, flats) { return (flats ? FL : SH)[(i + 120) % 12]; }
+  function transpose(ch, n, flats) {
+    if (!n) return ch;
+    const c = parse(ch); if (!c) return ch;
+    return name(c.root + n, flats) + c.q + (c.bass != null ? '/' + name(c.bass + n, flats) : '');
+  }
+  // international -> German display (B -> H, Bb -> B)
+  function german(ch) {
+    return ch.replace(/(^|\/)Bb/g, '$1\u0000').replace(/(^|\/)B(?![b#])/g, '$1H').replace(/\u0000/g, 'B');
+  }
+
+  // ---------- line classification ----------
+  const FILLER = /^(\||\|\||\|:|:\||-+|\/|%|x\d+|\d+x|\(x\d+\)|\(\d+x\)|n\.?c\.?|\*|\.+|\d{1,2}:\d{2}(\.\d+)?|\[\d{1,2}:\d{2}(\.\d+)?\]|\d+\.\d+s?|\(|\))$/i;
+  function chordToken(tok) {
+    const t = tok.replace(/^\(|\)$/g, '').replace(/^\||\|$/g, '');
+    return t && isChord(t) ? t : null;
+  }
+  function isChordLine(line) {
+    const toks = line.trim().split(/\s+/).filter(Boolean);
+    if (!toks.length) return false;
+    let chords = 0;
+    for (const t of toks) { if (chordToken(t)) chords++; else if (!FILLER.test(t)) return false; }
+    return chords > 0;
+  }
+  const SECTION = /^\s*[\[(]?\s*((?:verse|strophe|vers|chorus|refrain|bridge|br[üu]cke|intro|outro|pre[- ]?chorus|post[- ]?chorus|solo|interlude|zwischenspiel|instrumental|coda|tag|ending|schluss|hook|break)\b[^\])]*?)\s*[\])]?\s*:?\s*$/i;
+  function sectionLabel(line) {
+    const m = line.match(SECTION); if (m) return m[1].trim();
+    const b = line.match(/^\s*\[([^\]]+)\]\s*$/); // [Anything] alone that is not a chord
+    if (b && !isChord(b[1].trim())) return b[1].trim();
+    return null;
+  }
+  // "Am    C       D" over "There is a house" -> ChordPro inline
+  function mergeLine(chordLine, lyric) {
+    const pos = []; const re = /\S+/g; let m;
+    while ((m = re.exec(chordLine))) { const c = chordToken(m[0]); if (c) pos.push([m.index + (m[0].startsWith('(') || m[0].startsWith('|') ? 1 : 0), c]); }
+    let s = lyric;
+    for (let i = pos.length - 1; i >= 0; i--) {
+      const [p, c] = pos[i];
+      if (s.length < p) s = s + ' '.repeat(p - s.length);
+      s = s.slice(0, p) + '[' + c + ']' + s.slice(p);
+    }
+    return s;
+  }
+  function chordOnly(line) { // keep spacing roughly: each chord becomes [X] followed by its gap
+    const out = []; const re = /\S+/g; let m, last = null;
+    const parts = [];
+    while ((m = re.exec(line))) { const c = chordToken(m[0]); if (c) parts.push(c); }
+    return parts.map(c => '[' + c + ']').join(' ');
+  }
+
+  // ---------- full parse into renderable lines ----------
+  function parseSong(text) {
+    const meta = {};
+    let raw = String(text || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
+    raw = raw.filter(l => !/^\s*```/.test(l)); // code fences from chat apps
+    const out = [];
+    let inChorus = false, inTab = false;
+    const push = o => { o.cho = inChorus; out.push(o); };
+    for (let i = 0; i < raw.length; i++) {
+      let line = raw[i];
+      const dm = line.match(/^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i);
+      if (dm) {
+        const d = dm[1].toLowerCase(), v = (dm[2] || '').trim();
+        if (d === 'title' || d === 't') meta.title = v;
+        else if (d === 'artist' || d === 'subtitle' || d === 'st' || d === 'composer') meta.artist = meta.artist || v;
+        else if (d === 'key') meta.key = v;
+        else if (d === 'capo') meta.capo = v;
+        else if (d === 'tempo') meta.tempo = v;
+        else if (d === 'time') meta.time = v;
+        else if (d === 'comment' || d === 'c' || d === 'ci' || d === 'comment_italic' || d === 'highlight') push({ type: 'cmt', text: v });
+        else if (d === 'soc' || d === 'start_of_chorus') { const pv = out[out.length - 1]; if (!(pv && pv.type === 'sec' && !v)) push({ type: 'sec', label: v || 'Chorus' }); inChorus = true; out[out.length - 1].cho = true; }
+        else if (d === 'eoc' || d === 'end_of_chorus') inChorus = false;
+        else if (/^(sov|start_of_verse|sob|start_of_bridge|start_of_part|sop)$/.test(d)) push({ type: 'sec', label: v || (d.includes('b') && d !== 'sop' ? 'Bridge' : 'Verse') });
+        else if (d === 'sot' || d === 'start_of_tab') inTab = true;
+        else if (d === 'eot' || d === 'end_of_tab') inTab = false;
+        else if (d === 'chorus') push({ type: 'sec', label: v || 'Chorus' });
+        continue;
+      }
+      if (inTab) { push({ type: 'tab', text: line }); continue; }
+      if (!line.trim()) { if (out.length && out[out.length - 1].type !== 'gap') push({ type: 'gap' }); continue; }
+      // strip leading timestamps like "0:12" / "[00:12]" (chord-detection apps)
+      line = line.replace(/^\s*\[?\d{1,2}:\d{2}(?:\.\d+)?\]?\s+(?=\S)/, '');
+      const sec = !/\[[^\]]*\].*\S/.test(line.replace(/^\s*\[[^\]]+\]\s*$/, '')) ? sectionLabel(line) : null;
+      if (sec) { push({ type: 'sec', label: sec.replace(/:$/, '') }); continue; }
+      if (isChordLine(line)) {
+        const nx = raw[i + 1];
+        if (nx != null && nx.trim() && !isChordLine(nx) && !sectionLabel(nx) && !/^\s*\{/.test(nx) && !/\[[^\]]+\]/.test(nx)) {
+          push(lyricLine(mergeLine(line, nx.replace(/\t/g, '    ')))); i++; continue;
+        }
+        const l = lyricLine(chordOnly(line)); l.only = true; push(l); continue;
+      }
+      push(lyricLine(line));
+    }
+    while (out.length && out[out.length - 1].type === 'gap') out.pop();
+    while (out.length && out[0].type === 'gap') out.shift();
+    return { meta, lines: out };
+  }
+  function lyricLine(s) {
+    const segs = []; const re = /\[([^\]]*)\]/g; let last = 0, m, chord = null;
+    while ((m = re.exec(s))) {
+      const inner = m[1].trim();
+      if (!isChord(inner) && inner !== 'N.C.' && inner !== 'NC') continue; // not a chord: keep as text
+      const txt = s.slice(last, m.index);
+      if (chord !== null || txt) segs.push({ c: chord, t: txt });
+      chord = inner; last = re.lastIndex;
+    }
+    segs.push({ c: chord, t: s.slice(last) });
+    const hasC = segs.some(x => x.c);
+    return { type: 'ly', segs, hasC };
+  }
+  // chords in order of appearance (unique)
+  function chordsOf(song) {
+    const seen = []; for (const l of song.lines) if (l.type === 'ly') for (const s of l.segs) if (s.c && isChord(s.c) && !seen.includes(s.c)) seen.push(s.c);
+    return seen;
+  }
+  function keyOf(song) {
+    if (song.meta.key && isChord(song.meta.key.replace(/\s*(major|dur)$/i, '').replace(/\s*(minor|moll)$/i, 'm'))) return song.meta.key.replace(/\s*(major|dur)$/i, '').replace(/\s*(minor|moll)$/i, 'm');
+    const c = chordsOf(song); if (!c.length) return null;
+    const p = parse(c[0]); return name(p.root, p.flat) + (isMinorQ(p.q) ? 'm' : '');
+  }
+
+  // ---------- chord shapes (low E ... high e; -1 = muted) ----------
+  const OPEN = {
+    'C': [-1, 3, 2, 0, 1, 0], 'C7': [-1, 3, 2, 3, 1, 0], 'Cmaj7': [-1, 3, 2, 0, 0, 0], 'Cadd9': [-1, 3, 2, 0, 3, 0],
+    'D': [-1, -1, 0, 2, 3, 2], 'Dm': [-1, -1, 0, 2, 3, 1], 'D7': [-1, -1, 0, 2, 1, 2], 'Dm7': [-1, -1, 0, 2, 1, 1], 'Dmaj7': [-1, -1, 0, 2, 2, 2], 'Dsus2': [-1, -1, 0, 2, 3, 0], 'Dsus4': [-1, -1, 0, 2, 3, 3],
+    'E': [0, 2, 2, 1, 0, 0], 'Em': [0, 2, 2, 0, 0, 0], 'E7': [0, 2, 0, 1, 0, 0], 'Em7': [0, 2, 0, 0, 0, 0], 'Esus4': [0, 2, 2, 2, 0, 0], 'Emaj7': [0, 2, 1, 1, 0, 0],
+    'F': [1, 3, 3, 2, 1, 1], 'Fmaj7': [-1, -1, 3, 2, 1, 0],
+    'G': [3, 2, 0, 0, 0, 3], 'G7': [3, 2, 0, 0, 0, 1], 'Gmaj7': [3, 2, 0, 0, 0, 2], 'Gsus4': [3, 3, 0, 0, 1, 3],
+    'A': [-1, 0, 2, 2, 2, 0], 'Am': [-1, 0, 2, 2, 1, 0], 'A7': [-1, 0, 2, 0, 2, 0], 'Am7': [-1, 0, 2, 0, 1, 0], 'Amaj7': [-1, 0, 2, 1, 2, 0], 'Asus2': [-1, 0, 2, 2, 0, 0], 'Asus4': [-1, 0, 2, 2, 3, 0],
+    'B7': [-1, 2, 1, 2, 0, 2], 'D/F#': [2, 0, 0, 2, 3, 2], 'G/B': [-1, 2, 0, 0, 0, 3], 'C/G': [3, 3, 2, 0, 1, 0]
+  };
+  const ESH = { '': [0, 2, 2, 1, 0, 0], m: [0, 2, 2, 0, 0, 0], '7': [0, 2, 0, 1, 0, 0], m7: [0, 2, 0, 0, 0, 0], maj7: [0, -1, 1, 1, 0, -1], sus4: [0, 2, 2, 2, 0, 0] };
+  const ASH = { '': [-1, 0, 2, 2, 2, 0], m: [-1, 0, 2, 2, 1, 0], '7': [-1, 0, 2, 0, 2, 0], m7: [-1, 0, 2, 0, 1, 0], maj7: [-1, 0, 2, 1, 2, 0], sus2: [-1, 0, 2, 2, 0, 0], sus4: [-1, 0, 2, 2, 3, 0], dim: [-1, 0, 1, 2, 1, -1] };
+  function family(q) {
+    if (/^(maj7|maj9|M7|Δ|ma7)/.test(q)) return 'maj7';
+    if (/^(dim|°)/.test(q)) return 'dim';
+    if (isMinorQ(q)) return /7|9|11/.test(q) ? 'm7' : 'm';
+    if (/^sus2/.test(q)) return 'sus2';
+    if (/^sus/.test(q)) return 'sus4';
+    if (/^(7|9|11|13)/.test(q)) return '7';
+    return '';
+  }
+  function shape(ch) {
+    const c = parse(ch); if (!c) return null;
+    const nm = SH[c.root] + c.q + (c.bass != null ? '/' + SH[c.bass] : '');
+    const nmF = FL[c.root] + c.q;
+    const ob = f => (f[0] === 1 && f[5] === 1) ? 1 : undefined;
+    if (OPEN[nm]) return { frets: OPEN[nm], base: 1, barre: ob(OPEN[nm]) };
+    if (OPEN[SH[c.root] + c.q]) return { frets: OPEN[SH[c.root] + c.q], base: 1 };
+    const fam = family(c.q);
+    if (OPEN[SH[c.root] + fam]) return { frets: OPEN[SH[c.root] + fam], base: 1, approx: fam !== c.q };
+    const cands = [];
+    const rE = (c.root - 4 + 12) % 12, rA = (c.root - 9 + 12) % 12;
+    if (ESH[fam]) cands.push({ r: rE || 12, t: ESH[fam] });
+    if (ASH[fam]) cands.push({ r: rA || 12, t: ASH[fam] });
+    if (!cands.length) cands.push({ r: rA || 12, t: ASH[isMinorQ(c.q) ? 'm' : ''] });
+    cands.sort((a, b) => a.r - b.r);
+    const { r, t } = cands[0];
+    const frets = t.map(f => f < 0 ? -1 : f + r);
+    return { frets, base: r, barre: r, approx: fam !== c.q && !(fam === '' && c.q === '') };
+  }
+  return { parse, isChord, transpose, useFlats, german, parseSong, chordsOf, keyOf, shape, isChordLine, mergeLine, name };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------------- built-in songs (public domain) ----------------
+const DEMOS = [
+  { id: 'demo-amazing-grace', text: `{title: Amazing Grace}
+{artist: John Newton (1779), traditionell}
+{key: G}
+{time: 3/4}
+
+[Verse 1]
+A - [G]mazing [G7]grace, how [C]sweet the [G]sound
+That saved a wretch like [D]me
+I [G]once was [G7]lost, but [C]now am [G]found
+Was [Em]blind, but [D]now I [G]see
+
+[Verse 2]
+'Twas [G]grace that [G7]taught my [C]heart to [G]fear
+And grace my fears re[D]lieved
+How [G]precious [G7]did that [C]grace ap[G]pear
+The [Em]hour I [D]first be[G]lieved
+
+[Verse 3]
+Through [G]many [G7]dangers, [C]toils and [G]snares
+I have already [D]come
+'Tis [G]grace hath [G7]brought me [C]safe thus [G]far
+And [Em]grace will [D]lead me [G]home` },
+  { id: 'demo-scarborough', text: `{title: Scarborough Fair}
+{artist: Traditionell (englisch)}
+{key: Am}
+
+Intro
+Am  G  Am
+
+[Verse 1]
+Am               G           Am
+Are you going to Scarborough Fair?
+C        Am    D            Am
+Parsley, sage, rosemary and thyme
+Am             C             G
+Remember me to one who lives there
+Am             G            Am
+She once was a true love of mine
+
+[Verse 2]
+Am               G            Am
+Tell her to make me a cambric shirt
+C        Am    D            Am
+Parsley, sage, rosemary and thyme
+Am               C   G
+Without no seams nor needlework
+Am               G            Am
+Then she'll be a true love of mine
+
+[Verse 3]
+Am               G          Am
+Tell her to find me an acre of land
+C        Am    D            Am
+Parsley, sage, rosemary and thyme
+Am               C                 G
+Between the salt water and the sea strand
+Am               G            Am
+Then she'll be a true love of mine` },
+  { id: 'demo-gedanken', text: `{title: Die Gedanken sind frei}
+{artist: Volkslied (um 1800)}
+{key: C}
+{time: 3/4}
+
+[Strophe 1]
+Die [C]Gedanken sind [G]frei, wer [G7]kann sie er[C]raten?
+Sie fliehen vor[G]bei wie [G7]nächtliche [C]Schatten.
+Kein [F]Mensch kann sie [C]wissen, kein [G]Jäger er[C]schießen
+Mit [F]Pulver und [C]Blei: Die Ge[G]danken sind [C]frei!
+
+[Strophe 2]
+Ich [C]denke, was ich [G]will und [G7]was mich be[C]glücket,
+Doch alles in der [G]Still, und [G7]wie es sich [C]schicket.
+Mein [F]Wunsch und Be[C]gehren kann [G]niemand ver[C]wehren,
+Es [F]bleibet da[C]bei: Die Ge[G]danken sind [C]frei!
+
+{c: Ruhig im Dreiertakt: C – – | G – – | G7 – – | C – –}` }
+];
+
+// ---------------- i18n ----------------
+const TXT = {
+  de: {
+    lib: 'Songbook', search: 'Suchen', new: 'Song', none: 'Noch keine Songs. Tippe auf „+ Song“.', noHit: 'Nichts gefunden.',
+    key: 'Tonart', speed: 'Tempo', capo: 'Capo', time: 'Takt', orig: 'Original',
+    newSong: 'Neuer Song', editSong: 'Song bearbeiten', title: 'Titel', artist: 'Interpret', text: 'Akkorde & Text: einfach einfügen',
+    save: 'Speichern', paste: 'Aus Zwischenablage', del: 'Löschen', fmt: 'Welche Formate gehen?',
+    fmtBody: `<p>Einfach den Text aus <b>Chord AI</b>, einer Akkord-Website oder einer Notiz einfügen. Die App erkennt:</p>
+<p><b>Akkorde über dem Text</b> (wird automatisch ausgerichtet):</p><pre>Am         C        D
+There is a house in New Orleans</pre>
+<p><b>ChordPro</b>, Akkorde in eckigen Klammern:</p><pre>{title: Mein Song}
+{key: Am}
+[Am]There is a [C]house</pre>
+<p><b>Nur Akkorde</b>, auch mit Taktstrichen oder Zeitangaben:</p><pre>| Am | C | D | F |
+0:12 Am  C  D</pre>
+<p>Abschnitte wie <b>[Chorus]</b>, <b>Strophe 1:</b> oder <b>{start_of_chorus}</b> werden als Überschrift gezeigt. Titel und Interpret können auch im Text stehen ({title: …}, {artist: …}).</p>`,
+    set: 'Einstellungen', lang: 'Sprache', notation: 'Akkordnamen', backup: 'Backup', done: 'Fertig',
+    priv: 'Deine Songs werden nur hier auf diesem Gerät im Browser gespeichert, nicht im Internet. Mach ab und zu einen Export als Backup.',
+    demoHide: 'Beispielsongs ausblenden', demoShow: 'Beispielsongs zeigen',
+    saved: 'Gespeichert', deleted: 'Gelöscht', confirmDel: 'Wirklich löschen? Nochmal tippen.', emptyText: 'Bitte Akkorde oder Text einfügen.',
+    pasted: 'Eingefügt', pasteFail: 'Zwischenablage nicht lesbar. Halte im Textfeld gedrückt und wähle „Einsetzen“.',
+    exported: n => n + ' Songs exportiert', imported: n => n + ' Songs importiert', importFail: 'Datei nicht erkannt',
+    untitled: 'Ohne Titel', demo: 'Beispiel', end: 'Ende', approx: 'vereinfachter Griff', noShape: 'Kein Griffbild für diesen Akkord',
+    copyDemo: 'Beispielsong als eigenen Song gespeichert'
+  },
+  en: {
+    lib: 'Songbook', search: 'Search', new: 'Song', none: 'No songs yet. Tap “+ Song”.', noHit: 'Nothing found.',
+    key: 'Key', speed: 'Speed', capo: 'Capo', time: 'Time', orig: 'Original',
+    newSong: 'New song', editSong: 'Edit song', title: 'Title', artist: 'Artist', text: 'Chords & lyrics: just paste',
+    save: 'Save', paste: 'Paste from clipboard', del: 'Delete', fmt: 'Which formats work?',
+    fmtBody: `<p>Paste text from <b>Chord AI</b>, a chord website or a note. The app understands:</p>
+<p><b>Chords above lyrics</b> (aligned automatically):</p><pre>Am         C        D
+There is a house in New Orleans</pre>
+<p><b>ChordPro</b>, chords in square brackets:</p><pre>{title: My song}
+{key: Am}
+[Am]There is a [C]house</pre>
+<p><b>Chords only</b>, also with bar lines or timestamps:</p><pre>| Am | C | D | F |
+0:12 Am  C  D</pre>
+<p>Sections like <b>[Chorus]</b>, <b>Verse 1:</b> or <b>{start_of_chorus}</b> show as headings. Title and artist can also be in the text ({title: …}, {artist: …}).</p>`,
+    set: 'Settings', lang: 'Language', notation: 'Chord names', backup: 'Backup', done: 'Done',
+    priv: 'Your songs are stored only in this browser on this device, not online. Export a backup now and then.',
+    demoHide: 'Hide example songs', demoShow: 'Show example songs',
+    saved: 'Saved', deleted: 'Deleted', confirmDel: 'Really delete? Tap again.', emptyText: 'Please paste chords or lyrics.',
+    pasted: 'Pasted', pasteFail: 'Can’t read the clipboard. Long-press the text box and choose “Paste”.',
+    exported: n => n + ' songs exported', imported: n => n + ' songs imported', importFail: 'File not recognised',
+    untitled: 'Untitled', demo: 'Example', end: 'End', approx: 'simplified shape', noShape: 'No diagram for this chord',
+    copyDemo: 'Example saved as your own song'
+  }
+};
+
+// ---------------- state ----------------
+const KEY = 'songbook.v1';
+let D = { songs: [], set: { lang: (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en', not: 'int', size: 19, demos: true, diag: false }, per: {} };
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.songs) { D = Object.assign(D, s); D.set = Object.assign({}, D.set, s.set); D.per = s.per || {}; } } catch (e) { }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast('Speicher voll?'); } };
+const T = () => TXT[D.set.lang] || TXT.de;
+const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const allSongs = () => (D.set.demos ? DEMOS.map(d => ({ ...d, demo: true })) : []).concat(D.songs);
+const byId = id => allSongs().find(s => s.id === id);
+function info(s) {
+  const p = Core.parseSong(s.text);
+  return { title: s.title || p.meta.title || T().untitled, artist: s.artist || p.meta.artist || '', p };
+}
+const per = id => D.per[id] || (D.per[id] = { tr: 0, spd: 3 });
+
+let toastT;
+function toast(m) { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2200); }
+
+// ---------------- routing ----------------
+let cur = null;
+function route() {
+  const h = location.hash.slice(1);
+  stopScroll();
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  if (h.startsWith('song-') && byId(h.slice(5))) { cur = h.slice(5); showSong(); $('vSong').classList.add('on'); }
+  else if (h === 'new' || (h.startsWith('edit-') && byId(h.slice(5)))) { showEdit(h === 'new' ? null : h.slice(5)); $('vEdit').classList.add('on'); }
+  else { showLib(); $('vLib').classList.add('on'); }
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+const go = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
+
+// ---------------- library ----------------
+function showLib() {
+  const t = T();
+  $('q').placeholder = t.search;
+  const q = $('q').value.trim().toLowerCase();
+  const rows = allSongs().map(s => ({ s, i: info(s) }))
+    .filter(({ s, i }) => !q || (i.title + ' ' + i.artist + ' ' + s.text).toLowerCase().includes(q))
+    .sort((a, b) => a.i.title.localeCompare(b.i.title, 'de'));
+  $('list').innerHTML = rows.length ? rows.map(({ s, i }) => {
+    const k = Core.keyOf(i.p), tr = per(s.id).tr;
+    const kk = k ? disp(Core.transpose(k, tr, Core.useFlats(Core.transpose(k, tr, false)))) : '';
+    return `<li><button data-id="${esc(s.id)}"><span class="tx"><div class="tt">${esc(i.title)}</div><div class="ar">${esc(i.artist)}${s.demo ? (i.artist ? ' · ' : '') + t.demo : ''}</div></span><span class="k">${esc(kk)}</span></button></li>`;
+  }).join('') : `<li class="empty">${q ? t.noHit : t.none}</li>`;
+}
+$('q').addEventListener('input', showLib);
+$('list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) go('song-' + b.dataset.id); });
+$('bNew').addEventListener('click', () => go('new'));
+
+// ---------------- song view ----------------
+const disp = ch => D.set.not === 'de' ? Core.german(ch) : ch;
+let flats = false, songKey = null;
+function showSong() {
+  const s = byId(cur), t = T(), { title, artist, p } = info(s), P = per(cur);
+  document.documentElement.style.setProperty('--fs', D.set.size + 'px');
+  songKey = Core.keyOf(p);
+  const keyNow = songKey ? Core.transpose(songKey, P.tr, false) : null;
+  flats = P.tr === 0 ? false : Core.useFlats(keyNow);
+  const tr = c => P.tr === 0 ? c : Core.transpose(c, P.tr, flats);
+  const meta = [];
+  if (songKey) meta.push(`${t.key} <b>${esc(disp(tr(songKey)))}</b>${P.tr ? ` <span>(${t.orig} ${esc(disp(songKey))})</span>` : ''}`);
+  if (p.meta.capo) meta.push(`${t.capo} <b>${esc(p.meta.capo)}</b>`);
+  if (p.meta.time) meta.push(`${t.time} <b>${esc(p.meta.time)}</b>`);
+  $('songHead').innerHTML = `<h2>${esc(title)}</h2><div class="meta">${artist ? `<span>${esc(artist)}</span>` : ''}${meta.map(m => `<span>${m}</span>`).join('')}</div>`;
+  // sheet
+  let html = '';
+  for (const l of p.lines) {
+    const cho = l.cho ? ' cho' : '';
+    if (l.type === 'gap') html += '<div class="gap"></div>';
+    else if (l.type === 'sec') html += `<div class="sec${cho}">${esc(l.label)}</div>`;
+    else if (l.type === 'cmt') html += `<div class="cmt${cho}">${esc(l.text)}</div>`;
+    else if (l.type === 'tab') html += `<div class="tab${cho}">${esc(l.text)}</div>`;
+    else if (!l.hasC) html += `<div class="ln${cho}"><span class="t">${esc(l.segs.map(x => x.t).join(''))}</span></div>`;
+    else {
+      // group pieces into words so a line only wraps between words
+      const words = []; let w = [];
+      for (const sg of l.segs) {
+        const pieces = sg.t.length ? sg.t.split(/(?<=\s)(?=\S)/) : [''];
+        pieces.forEach((pc, k) => {
+          w.push({ c: k === 0 ? sg.c : null, t: pc });
+          if (/\s$/.test(pc)) { words.push(w); w = []; }
+        });
+      }
+      if (w.length) words.push(w);
+      html += `<div class="ln ch${l.only ? ' chordonly' : ''}${cho}">` + words.map(wd => `<span class="w">${wd.map(pc =>
+        `<span class="p"><span class="c"${pc.c ? ` data-c="${esc(tr(pc.c))}"` : ''}>${pc.c ? esc(disp(tr(pc.c))) : ''}</span><span class="t">${esc(pc.t)}</span></span>`).join('')}</span>`).join('') + '</div>';
+    }
+  }
+  $('sheet').innerHTML = html;
+  // diagrams strip
+  const ds = $('diag');
+  ds.classList.toggle('on', !!D.set.diag); $('bDiag').classList.toggle('on', !!D.set.diag);
+  ds.innerHTML = D.set.diag ? Core.chordsOf(p).map(c => { const c2 = tr(c); return `<figure>${diagram(c2, 64)}<figcaption>${esc(disp(c2))}</figcaption></figure>`; }).join('') : '';
+  // toolbar
+  $('keyVal').innerHTML = `<b>${esc(songKey ? disp(tr(songKey)) : (P.tr > 0 ? '+' : '') + P.tr)}</b><small>${P.tr ? (P.tr > 0 ? '+' : '') + P.tr : t.key}</small>`;
+  $('spdVal').innerHTML = `<b>${P.spd}</b><small>${t.speed}</small>`;
+}
+function diagram(ch, w) {
+  const sh = Core.shape(ch);
+  if (!sh) return `<svg width="${w}" height="${w * 1.2}" viewBox="0 0 70 84"></svg>`;
+  const fr = sh.frets, pos = fr.filter(f => f > 0);
+  const maxF = Math.max(0, ...pos), base = maxF <= 4 ? 1 : Math.min(...pos);
+  const X = i => 10 + i * 10, Y = f => 16 + (f - base + 1) * 13 - 6.5;
+  let s = `<svg width="${w}" height="${w * 1.2}" viewBox="0 0 70 84" fill="none" stroke="currentColor" stroke-width="1" aria-label="${esc(ch)}">`;
+  for (let i = 0; i < 6; i++) s += `<line x1="${X(i)}" y1="16" x2="${X(i)}" y2="81"/>`;
+  for (let f = 0; f <= 5; f++) s += `<line x1="10" y1="${16 + f * 13}" x2="60" y2="${16 + f * 13}"${f === 0 && base === 1 ? ' stroke-width="3"' : ''}/>`;
+  if (base > 1) s += `<text x="66" y="${16 + 9}" font-size="8" fill="currentColor" stroke="none">${base}</text>`;
+  if (sh.barre) {
+    const idx = fr.map((f, i) => f === sh.barre ? i : -1).filter(i => i >= 0);
+    if (idx.length > 1) s += `<rect x="${X(idx[0]) - 4}" y="${Y(sh.barre) - 4}" width="${X(idx[idx.length - 1]) - X(idx[0]) + 8}" height="8" rx="4" fill="currentColor" stroke="none"/>`;
+  } else if (base === 1 && fr.filter(f => f === 1).length >= 5) {
+    s += `<rect x="6" y="${Y(1) - 4}" width="58" height="8" rx="4" fill="currentColor" stroke="none"/>`;
+  }
+  fr.forEach((f, i) => {
+    if (f < 0) s += `<path d="M${X(i) - 3} 5l6 6M${X(i) + 3} 5l-6 6" stroke-width="1.4"/>`;
+    else if (f === 0) s += `<circle cx="${X(i)}" cy="8" r="3" stroke-width="1.3"/>`;
+    else s += `<circle cx="${X(i)}" cy="${Y(f)}" r="4" fill="currentColor" stroke="none"/>`;
+  });
+  return s + '</svg>';
+}
+$('bBack').addEventListener('click', () => go(''));
+$('bEdit').addEventListener('click', () => go('edit-' + cur));
+$('tDown').addEventListener('click', () => { const P = per(cur); P.tr = ((P.tr - 1 + 18) % 12) - 6; save(); showSong(); });
+$('tUp').addEventListener('click', () => { const P = per(cur); P.tr = ((P.tr + 1 + 18) % 12) - 6; save(); showSong(); });
+$('sDown').addEventListener('click', () => { const P = per(cur); P.spd = Math.max(1, P.spd - 1); save(); showSong(); });
+$('sUp').addEventListener('click', () => { const P = per(cur); P.spd = Math.min(10, P.spd + 1); save(); showSong(); });
+$('bDiag').addEventListener('click', () => { D.set.diag = !D.set.diag; save(); showSong(); });
+$('bSize').addEventListener('click', () => { const z = [16, 19, 22, 26, 30]; const i = z.indexOf(D.set.size); D.set.size = z[(i + 1) % z.length]; save(); showSong(); toast(D.set.size + ' px'); });
+$('sheet').addEventListener('click', e => {
+  const c = e.target.closest('.c[data-c]'); if (!c) return;
+  const ch = c.dataset.c, sh = Core.shape(ch);
+  $('chordPop').innerHTML = `<div class="big">${esc(disp(ch))}</div><div style="display:flex;justify-content:center;color:var(--ink)">${diagram(ch, 150)}</div>
+    <p class="note">${sh ? (sh.approx ? T().approx : '') : T().noShape}</p><button class="btn pri" data-close style="width:100%;margin-top:6px">OK</button>`;
+  $('mChord').classList.add('on');
+});
+
+// ---------------- autoscroll ----------------
+let scrolling = false, lastT = 0, acc = 0, lock = null;
+const pxPerSec = lvl => [0, 6, 9, 13, 17, 22, 28, 36, 46, 58, 72][lvl];
+function setPlayIcon() {
+  $('icPlay').innerHTML = scrolling ? '<rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/>' : '<path d="M8 5.5v13l10.5-6.5z"/>';
+}
+function startScroll() {
+  scrolling = true; lastT = performance.now(); acc = 0; setPlayIcon(); requestAnimationFrame(tick);
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => lock = l).catch(() => { }); } catch (e) { }
+}
+function stopScroll() { scrolling = false; setPlayIcon(); try { lock && lock.release(); } catch (e) { } lock = null; }
+function tick(now) {
+  if (!scrolling) return;
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  acc += pxPerSec(per(cur).spd) * dt;
+  if (acc >= 1) { const n = Math.floor(acc); acc -= n; window.scrollBy(0, n); }
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) { stopScroll(); return; }
+  requestAnimationFrame(tick);
+}
+$('play').addEventListener('click', () => scrolling ? stopScroll() : startScroll());
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopScroll(); });
+
+// ---------------- editor ----------------
+let editId = null, delArm = false;
+function showEdit(id) {
+  const t = T(); editId = id; delArm = false;
+  const s = id ? byId(id) : null;
+  $('eHead').textContent = id ? t.editSong : t.newSong;
+  $('fTitle').value = s ? (s.title || '') : ''; $('fArtist').value = s ? (s.artist || '') : '';
+  const p = s ? Core.parseSong(s.text) : null;
+  $('fTitle').placeholder = p && p.meta.title ? p.meta.title : ''; $('fArtist').placeholder = p && p.meta.artist ? p.meta.artist : '';
+  $('txt').value = s ? s.text : '';
+  $('eDel').style.display = s && !s.demo ? '' : 'none';
+  $('eDel').textContent = t.del;
+}
+$('eBack').addEventListener('click', () => history.length > 1 ? history.back() : go(''));
+$('eSave').addEventListener('click', () => {
+  const t = T(), text = $('txt').value;
+  if (!text.trim()) { toast(t.emptyText); return; }
+  let s = editId ? D.songs.find(x => x.id === editId) : null;
+  const wasDemo = editId && !s;
+  if (!s) { s = { id: uid() }; D.songs.push(s); if (wasDemo) { D.per[s.id] = { ...per(editId) }; } }
+  s.title = $('fTitle').value.trim(); s.artist = $('fArtist').value.trim(); s.text = text; s.updated = Date.now();
+  // guess a title from the first line if nothing given
+  if (!s.title && !Core.parseSong(text).meta.title) {
+    const first = text.split('\n').map(l => l.trim()).find(l => l && !Core.isChordLine(l) && !/^[\[{]/.test(l));
+    if (first && first.length < 60) s.title = first.replace(/[:：]$/, '');
+  }
+  save(); toast(wasDemo ? t.copyDemo : t.saved);
+  location.replace('#song-' + s.id);
+});
+$('ePaste').addEventListener('click', async () => {
+  try { const v = await navigator.clipboard.readText(); if (v) { $('txt').value = v; toast(T().pasted); } else toast(T().pasteFail); }
+  catch (e) { toast(T().pasteFail); $('txt').focus(); }
+});
+$('eDel').addEventListener('click', () => {
+  if (!delArm) { delArm = true; toast(T().confirmDel); setTimeout(() => delArm = false, 3000); return; }
+  D.songs = D.songs.filter(x => x.id !== editId); delete D.per[editId]; save(); toast(T().deleted); location.replace('#');
+});
+
+// ---------------- settings, backup ----------------
+function drawSet() {
+  const t = T();
+  for (const [id, v] of [['sLang', D.set.lang], ['sNot', D.set.not]]) $(id).querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === v));
+  $('tPriv').textContent = t.priv; $('bDemo').textContent = D.set.demos ? t.demoHide : t.demoShow;
+}
+$('bSet').addEventListener('click', () => { drawSet(); $('mSet').classList.add('on'); });
+$('sLang').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; D.set.lang = b.dataset.v; save(); statics(); drawSet(); showLib(); });
+$('sNot').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; D.set.not = b.dataset.v; save(); drawSet(); showLib(); });
+$('bDemo').addEventListener('click', () => { D.set.demos = !D.set.demos; save(); drawSet(); showLib(); });
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('on'); }));
+$('bExp').addEventListener('click', () => {
+  const data = JSON.stringify({ app: 'songbook', v: 1, songs: D.songs, per: D.per }, null, 1);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  const d = new Date(); a.download = `songbook-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(T().exported(D.songs.length));
+});
+$('bImp').addEventListener('click', () => $('fileIn').click());
+$('fileIn').addEventListener('change', async e => {
+  let n = 0;
+  for (const f of e.target.files) {
+    const txt = await f.text();
+    try {
+      const j = JSON.parse(txt);
+      if (j && Array.isArray(j.songs)) {
+        for (const s of j.songs) if (s && s.text && !D.songs.some(x => x.id === s.id && x.text === s.text)) { D.songs.push({ id: D.songs.some(x => x.id === s.id) ? uid() : (s.id || uid()), title: s.title || '', artist: s.artist || '', text: String(s.text) }); n++; }
+        if (j.per) for (const k in j.per) if (!D.per[k]) D.per[k] = j.per[k];
+        continue;
+      }
+    } catch (er) { }
+    if (txt.trim()) { D.songs.push({ id: uid(), title: Core.parseSong(txt).meta.title ? '' : f.name.replace(/\.[^.]+$/, ''), artist: '', text: txt }); n++; }
+  }
+  e.target.value = '';
+  save(); showLib(); toast(n ? T().imported(n) : T().importFail);
+});
+
+// ---------------- static texts ----------------
+function statics() {
+  const t = T(); document.documentElement.lang = D.set.lang;
+  const map = { tLib: 'lib', tNew: 'new', lTitle: 'title', lArtist: 'artist', lText: 'text', eSave: 'save', ePaste: 'paste', tFmt: 'fmt', tSetH: 'set', lLang: 'lang', lNot: 'notation', lBak: 'backup', bOk: 'done' };
+  for (const [id, k] of Object.entries(map)) $(id).textContent = t[k];
+  $('fmtBody').innerHTML = t.fmtBody;
+}
+statics(); route();
+window.__sb = { D: () => D, Core, route };
+}
+</script>
+</body>
+</html>
