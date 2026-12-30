@@ -55,6 +55,7 @@ svg{display:block}
 .c{font-weight:700;color:var(--acc);font-size:.86em;white-space:pre;padding-right:.4em;cursor:pointer;line-height:1.35}
 .c:empty::after{content:"\200b"}
 .t{white-space:pre}
+.ln>.t{white-space:pre-wrap}
 .chordonly .c{padding-right:1.1em}
 .chordonly .t{display:none}
 .t:empty::after{content:"\200b"}
@@ -175,6 +176,9 @@ details pre{background:var(--card);border:1px solid var(--line);border-radius:10
   <div class="opt"><span id="lNot">Akkordnamen</span><div class="seg" id="sNot"><button data-v="int">B · Bb</button><button data-v="de">H · B</button></div></div>
   <div class="opt"><span id="lBak">Backup</span><span style="display:flex;gap:8px"><button class="btn" id="bExp">Export</button><button class="btn" id="bImp">Import</button></span></div>
   <input type="file" id="fileIn" accept=".json,.txt,.cho,.chopro,.chordpro,.crd,text/plain,application/json" multiple hidden>
+  <div class="opt" style="border:0;padding-top:6px"><b id="tUgH"></b></div>
+  <div class="note" id="tUg"></div>
+  <div class="row" style="margin:10px 0 6px"><button class="btn pri" id="bBmCopy"></button><a class="btn" id="bBmLink" style="display:inline-flex;align-items:center;text-decoration:none">+ Songbook</a></div>
   <p class="note" id="tPriv"></p>
   <div class="row" style="margin-bottom:0"><button class="btn pri" data-close id="bOk">Fertig</button><button class="btn" id="bDemo" style="margin-left:auto"></button></div>
 </div></div>
@@ -207,6 +211,11 @@ var Core = (function () {
     return isMinorQ(k.q) ? FLAT_MIN.has(k.root) : FLAT_MAJ.has(k.root);
   }
   function name(i, flats) { return (flats ? FL : SH)[(i + 120) % 12]; }
+  // same chord, spelled cleanly (H -> B, keeps # or b as written)
+  function norm(ch) {
+    const c = parse(ch); if (!c) return ch;
+    return name(c.root, c.flat) + c.q + (c.bass != null ? '/' + name(c.bass, c.bflat) : '');
+  }
   function transpose(ch, n, flats) {
     if (!n) return ch;
     const c = parse(ch); if (!c) return ch;
@@ -257,8 +266,17 @@ var Core = (function () {
   }
 
   // ---------- full parse into renderable lines ----------
+  // Ultimate Guitar markup: [tab]…[/tab] wraps chord+lyric pairs, [ch]X[/ch] marks chords
+  const ENT = { amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", nbsp: ' ', '#039': "'", '#39': "'" };
+  function fromUG(t) {
+    let s = String(t || '');
+    for (let k = 0; k < 2 && /&(amp|quot|lt|gt|apos|nbsp|#0?39);/.test(s); k++) s = s.replace(/&(amp|quot|lt|gt|apos|nbsp|#0?39);/g, (m, e) => ENT[e]);
+    return s.replace(/\r\n?/g, '\n').replace(/\[\/?tab\]/g, '').replace(/\[ch\]([^\[]*?)\[\/ch\]/g, '$1');
+  }
+  const isUG = t => /\[ch\][^\[]*\[\/ch\]|\[\/?tab\]/.test(t);
   function parseSong(text) {
     const meta = {};
+    if (isUG(text)) text = fromUG(text);
     let raw = String(text || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
     raw = raw.filter(l => !/^\s*```/.test(l)); // code fences from chat apps
     const out = [];
@@ -367,7 +385,7 @@ var Core = (function () {
     const frets = t.map(f => f < 0 ? -1 : f + r);
     return { frets, base: r, barre: r, approx: fam !== c.q && !(fam === '' && c.q === '') };
   }
-  return { parse, isChord, transpose, useFlats, german, parseSong, chordsOf, keyOf, shape, isChordLine, mergeLine, name };
+  return { norm, fromUG, isUG, parse, isChord, transpose, useFlats, german, parseSong, chordsOf, keyOf, shape, isChordLine, mergeLine, name };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -480,7 +498,13 @@ There is a house in New Orleans</pre>
     pasted: 'Eingefügt', pasteFail: 'Zwischenablage nicht lesbar. Halte im Textfeld gedrückt und wähle „Einsetzen“.',
     exported: n => n + ' Songs exportiert', imported: n => n + ' Songs importiert', importFail: 'Datei nicht erkannt',
     untitled: 'Ohne Titel', demo: 'Beispiel', end: 'Ende', approx: 'vereinfachter Griff', noShape: 'Kein Griffbild für diesen Akkord',
-    copyDemo: 'Beispielsong als eigenen Song gespeichert'
+    copyDemo: 'Beispielsong als eigenen Song gespeichert',
+    importOk: 'Song importiert', importUpd: 'Song aktualisiert',
+    ugH: 'Import von Ultimate Guitar',
+    ug: `<p>Mit einem Lesezeichen holst du einen Song mit einem Tipp von der Seite in dein Songbook. Einmal einrichten (iPhone):</p>
+<ol style="padding-left:20px;margin:6px 0"><li>Tippe unten auf <b>Code kopieren</b>.</li><li>Öffne in Safari das Teilen-Menü und wähle <b>Lesezeichen hinzufügen</b>, Name: <b>+ Songbook</b>.</li><li>Öffne die Lesezeichen, tippe auf <b>Bearbeiten</b>, dann auf <b>+ Songbook</b>, und ersetze die Adresse durch den kopierten Code.</li></ol>
+<p>Danach: Song auf Ultimate Guitar öffnen, Lesezeichen <b>+ Songbook</b> antippen, fertig. Auf anderen Seiten markierst du vorher den Text. Am Computer ziehst du den Knopf <b>+ Songbook</b> einfach in die Lesezeichenleiste.</p>`,
+    bmCopy: 'Code kopieren', bmCopied: 'Kopiert. Jetzt als Lesezeichen-Adresse einsetzen.', bmDrag: 'In die Lesezeichenleiste ziehen'
   },
   en: {
     lib: 'Songbook', search: 'Search', new: 'Song', none: 'No songs yet. Tap “+ Song”.', noHit: 'Nothing found.',
@@ -503,7 +527,13 @@ There is a house in New Orleans</pre>
     pasted: 'Pasted', pasteFail: 'Can’t read the clipboard. Long-press the text box and choose “Paste”.',
     exported: n => n + ' songs exported', imported: n => n + ' songs imported', importFail: 'File not recognised',
     untitled: 'Untitled', demo: 'Example', end: 'End', approx: 'simplified shape', noShape: 'No diagram for this chord',
-    copyDemo: 'Example saved as your own song'
+    copyDemo: 'Example saved as your own song',
+    importOk: 'Song imported', importUpd: 'Song updated',
+    ugH: 'Import from Ultimate Guitar',
+    ug: `<p>A bookmark brings a song from the page into your songbook with one tap. Set it up once (iPhone):</p>
+<ol style="padding-left:20px;margin:6px 0"><li>Tap <b>Copy code</b> below.</li><li>In Safari open the Share menu and choose <b>Add Bookmark</b>, name: <b>+ Songbook</b>.</li><li>Open your bookmarks, tap <b>Edit</b>, then <b>+ Songbook</b>, and replace the address with the copied code.</li></ol>
+<p>Then: open a song on Ultimate Guitar, tap the <b>+ Songbook</b> bookmark, done. On other sites, select the text first. On a computer, just drag the <b>+ Songbook</b> button to your bookmarks bar.</p>`,
+    bmCopy: 'Copy code', bmCopied: 'Copied. Now paste it as the bookmark address.', bmDrag: 'Drag it to your bookmarks bar'
   }
 };
 
@@ -529,6 +559,7 @@ function toast(m) { const e = $('toast'); e.textContent = m; e.classList.add('on
 let cur = null;
 function route() {
   const h = location.hash.slice(1);
+  if (h.startsWith('import=')) { importLink(h.slice(7)); return; }
   stopScroll();
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
   if (h.startsWith('song-') && byId(h.slice(5))) { cur = h.slice(5); showSong(); $('vSong').classList.add('on'); }
@@ -537,6 +568,26 @@ function route() {
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
+// data sent by the bookmark button: {ti, ar, cp, src, t}
+function importLink(enc) {
+  const t = T(); let j;
+  try { j = JSON.parse(decodeURIComponent(enc)); } catch (e) { j = null; }
+  if (!j || !j.t || !String(j.t).trim()) { toast(t.importFail); location.replace('#'); return; }
+  const body = (Core.isUG(j.t) ? Core.fromUG(j.t) : String(j.t)).replace(/\r\n?/g, '\n').trim();
+  const head = [];
+  if (j.cp && +j.cp > 0) head.push(`{capo: ${+j.cp}}`);
+  else if (j.k) head.push(`{key: ${j.k}}`);
+  const text = (head.length ? head.join('\n') + '\n\n' : '') + body;
+  let s = j.src && D.songs.find(x => x.src === j.src);
+  const upd = !!s;
+  if (!s) { s = { id: uid() }; D.songs.push(s); }
+  Object.assign(s, { title: String(j.ti || '').trim(), artist: String(j.ar || '').trim(), text, src: j.src || '', updated: Date.now() });
+  save(); toast(upd ? t.importUpd : t.importOk);
+  location.replace('#song-' + s.id);
+}
+// the bookmark itself (runs on the chord website, sends the song here)
+const APP = location.href.split('#')[0];
+const BOOKMARK = 'javascript:' + encodeURIComponent(`(()=>{let t='',ti='',ar='',k='',cp='';try{let d=window.UGAPP&&UGAPP.store&&UGAPP.store.page.data;if(!d||!d.tab_view){const e=document.querySelector('.js-store');d=JSON.parse(e.getAttribute('data-content')).store.page.data}t=d.tab_view.wiki_tab.content;ti=d.tab.song_name;ar=d.tab.artist_name;const m=d.tab_view.meta||{};k=m.tonality||d.tab.tonality_name||'';cp=m.capo||''}catch(e){}if(!t){t=String(getSelection());if(!t.trim())t=[...document.querySelectorAll('pre')].map(p=>p.innerText).sort((a,b)=>b.length-a.length)[0]||'';ti=document.title.split(/[|\u2013-]/)[0].trim()}if(!t.trim()){alert('Keine Akkorde gefunden. Markiere den Text und tippe nochmal. / No chords found: select the text and tap again.');return}location.href=${JSON.stringify(APP)}+'#import='+encodeURIComponent(JSON.stringify({ti,ar,k,cp,src:location.href.split('#')[0],t}))})()`);
 const go = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
 
 // ---------------- library ----------------
@@ -558,7 +609,7 @@ $('list').addEventListener('click', e => { const b = e.target.closest('button[da
 $('bNew').addEventListener('click', () => go('new'));
 
 // ---------------- song view ----------------
-const disp = ch => D.set.not === 'de' ? Core.german(ch) : ch;
+const disp = ch => { const n = Core.norm(ch); return D.set.not === 'de' ? Core.german(n) : n; };
 let flats = false, songKey = null;
 function showSong() {
   const s = byId(cur), t = T(), { title, artist, p } = info(s), P = per(cur);
@@ -708,8 +759,14 @@ $('eDel').addEventListener('click', () => {
 function drawSet() {
   const t = T();
   for (const [id, v] of [['sLang', D.set.lang], ['sNot', D.set.not]]) $(id).querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === v));
+  $('tUgH').textContent = t.ugH; $('tUg').innerHTML = t.ug; $('bBmCopy').textContent = t.bmCopy; $('bBmLink').href = BOOKMARK;
   $('tPriv').textContent = t.priv; $('bDemo').textContent = D.set.demos ? t.demoHide : t.demoShow;
 }
+$('bBmCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(BOOKMARK); toast(T().bmCopied); }
+  catch (e) { prompt(T().bmCopy, BOOKMARK); }
+});
+$('bBmLink').addEventListener('click', e => { e.preventDefault(); toast(T().bmDrag); });
 $('bSet').addEventListener('click', () => { drawSet(); $('mSet').classList.add('on'); });
 $('sLang').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; D.set.lang = b.dataset.v; save(); statics(); drawSet(); showLib(); });
 $('sNot').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; D.set.not = b.dataset.v; save(); drawSet(); showLib(); });
@@ -750,7 +807,7 @@ function statics() {
   $('fmtBody').innerHTML = t.fmtBody;
 }
 statics(); route();
-window.__sb = { D: () => D, Core, route };
+window.__sb = { D: () => D, Core, route, BOOKMARK };
 }
 </script>
 </body>
